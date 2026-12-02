@@ -5,3 +5,5 @@ node_modules/
 cookies.txt
 database/ereto.sqlite
 database/ereto.sqlite-*
+node_modules/
+.env
