@@ -40,7 +40,7 @@ async function createMissionArea(req, res) {
   try {
     const { title, description, icon, display_order, is_active } = req.body;
     let imageUrl = '/images/environment-4.jpeg';
-    if (req.file) imageUrl = `/uploads/${req.file.filename}`;
+    if (req.file) imageUrl = req.file.url;
     else if (req.body.image_url) imageUrl = req.body.image_url;
 
     await db.query(
@@ -72,7 +72,7 @@ async function updateMissionArea(req, res) {
 
     const { title, description, icon, display_order, is_active } = req.body;
     let imageUrl = existing.image_url;
-    if (req.file) imageUrl = `/uploads/${req.file.filename}`;
+    if (req.file) imageUrl = req.file.url;
     else if (req.body.image_url) imageUrl = req.body.image_url;
 
     await db.query(
@@ -154,7 +154,7 @@ async function createNews(req, res) {
     if (existing) slug = `${slug}-${Date.now().toString().slice(-4)}`;
 
     let coverImage = '/images/environment-conservation.jpeg';
-    if (req.file) coverImage = `/uploads/${req.file.filename}`;
+    if (req.file) coverImage = req.file.url;
     else if (req.body.cover_image) coverImage = req.body.cover_image;
 
     await db.query(
@@ -185,7 +185,7 @@ async function updateNews(req, res) {
 
     const { title, summary, content, author, is_published } = req.body;
     let coverImage = existing.cover_image;
-    if (req.file) coverImage = `/uploads/${req.file.filename}`;
+    if (req.file) coverImage = req.file.url;
     else if (req.body.cover_image) coverImage = req.body.cover_image;
 
     await db.query(
@@ -245,7 +245,7 @@ async function createEvent(req, res) {
   try {
     const { title, description, event_date, event_time, location, registration_link, is_upcoming } = req.body;
     let coverImage = '/images/environment-initiative.jpeg';
-    if (req.file) coverImage = `/uploads/${req.file.filename}`;
+    if (req.file) coverImage = req.file.url;
     else if (req.body.cover_image) coverImage = req.body.cover_image;
 
     await db.query(
@@ -276,7 +276,7 @@ async function updateEvent(req, res) {
 
     const { title, description, event_date, event_time, location, registration_link, is_upcoming } = req.body;
     let coverImage = existing.cover_image;
-    if (req.file) coverImage = `/uploads/${req.file.filename}`;
+    if (req.file) coverImage = req.file.url;
     else if (req.body.cover_image) coverImage = req.body.cover_image;
 
     await db.query(
@@ -344,7 +344,7 @@ async function createGalleryItem(req, res) {
   try {
     const { title, category, description, is_featured } = req.body;
     let imageUrl = '/images/environment-conservation.jpeg';
-    if (req.file) imageUrl = `/uploads/${req.file.filename}`;
+    if (req.file) imageUrl = req.file.url;
     else if (req.body.image_url) imageUrl = req.body.image_url;
 
     await db.query(
@@ -366,7 +366,7 @@ async function updateGalleryItem(req, res) {
 
     const { title, category, description, is_featured } = req.body;
     let imageUrl = existing.image_url;
-    if (req.file) imageUrl = `/uploads/${req.file.filename}`;
+    if (req.file) imageUrl = req.file.url;
     else if (req.body.image_url) imageUrl = req.body.image_url;
 
     await db.query(

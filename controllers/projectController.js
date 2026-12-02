@@ -76,6 +76,7 @@ async function getProjectDetails(req, res) {
       FROM projects p
       LEFT JOIN project_categories c ON p.category_id = c.id
       WHERE ${isNum ? 'p.id = $1' : 'p.slug = $1'}
+        AND p.status = 'published'
     `;
 
     const project = await db.getOne(sql, [identifier]);
@@ -173,7 +174,7 @@ async function createProject(req, res) {
 
     let coverImage = '/images/environment-conservation.jpeg';
     if (req.file) {
-      coverImage = `/uploads/${req.file.filename}`;
+      coverImage = req.file.url;
     } else if (req.body.cover_image) {
       coverImage = req.body.cover_image;
     }
@@ -255,7 +256,7 @@ async function updateProject(req, res) {
 
     let coverImage = project.cover_image;
     if (req.file) {
-      coverImage = `/uploads/${req.file.filename}`;
+      coverImage = req.file.url;
     } else if (req.body.cover_image) {
       coverImage = req.body.cover_image;
     }

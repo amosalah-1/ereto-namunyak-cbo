@@ -296,21 +296,42 @@ async function getMediaFiles(req, res) {
   try {
     const files = [];
 
-    // 1. uploads folder
-    const uploadsPath = path.join(__dirname, '..', 'public', 'uploads');
-    if (fs.existsSync(uploadsPath)) {
-      const uploadFiles = fs.readdirSync(uploadsPath);
-      uploadFiles.forEach(f => {
+    if (process.env.VERCEL === '1') {
+      const supabase = db.getSupabaseClient();
+      if (!supabase || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        throw new Error('Vercel media storage requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+      }
+
+      const bucket = process.env.PUBLIC_MEDIA_BUCKET || 'media';
+      const { data: uploadFiles, error } = await supabase.storage
+        .from(bucket)
+        .list('', { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } });
+      if (error) throw error;
+
+      uploadFiles.forEach((file) => {
+        const url = supabase.storage.from(bucket).getPublicUrl(file.name).data.publicUrl;
         files.push({
-          name: f,
-          url: `/uploads/${f}`,
+          name: file.name,
+          url,
           type: 'upload',
-          path: `/uploads/${f}`
+          path: url
         });
       });
+    } else {
+      const uploadsPath = path.join(__dirname, '..', 'public', 'uploads');
+      if (fs.existsSync(uploadsPath)) {
+        const uploadFiles = fs.readdirSync(uploadsPath);
+        uploadFiles.forEach(f => {
+          files.push({
+            name: f,
+            url: `/uploads/${f}`,
+            type: 'upload',
+            path: `/uploads/${f}`
+          });
+        });
+      }
     }
 
-    // 2. images folder
     const imagesPath = path.join(__dirname, '..', 'images');
     if (fs.existsSync(imagesPath)) {
       const imgFiles = fs.readdirSync(imagesPath);
@@ -326,6 +347,7 @@ async function getMediaFiles(req, res) {
 
     return res.json({ success: true, count: files.length, data: files });
   } catch (err) {
+    console.error('[Media Library Error]', err);
     return res.status(500).json({ success: false, message: 'Failed to fetch media library.' });
   }
 }

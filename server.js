@@ -106,7 +106,7 @@ app.get('/admin/dashboard.html', (req, res) => {
   if (!req.session || !req.session.adminUser || !req.session.adminUser.id) {
     return res.redirect('/admin/login');
   }
-  return res.sendFile(path.join(__dirname, 'public', 'admin', 'dashboard.html'));
+  return res.sendFile(path.join(__dirname, 'views', 'admin', 'dashboard.html'));
 });
 
 // Serve public directory
@@ -120,9 +120,6 @@ if (fs.existsSync(imagesDir)) {
 
 // Serve uploaded user files at /uploads
 const uploadsDir = path.join(__dirname, 'public', 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
 app.use('/uploads', express.static(uploadsDir));
 
 // -------------------------------------------------------------
@@ -157,28 +154,32 @@ app.use((err, req, res, next) => {
   res.status(500).send('A system error occurred. Please try again later.');
 });
 
-// -------------------------------------------------------------
-// Server Bootstrap
-// -------------------------------------------------------------
-async function startServer() {
-  try {
-    console.log('[Server] Initializing database...');
-    await db.initDatabase();
-    console.log('[Server] Database initialized successfully.');
+module.exports = app;
 
-    app.listen(PORT, () => {
-      console.log('========================================================');
-      console.log(` ERETO NAMUNYAK CBO SERVER RUNNING`);
-      console.log(` Local URL:        http://localhost:${PORT}`);
-      console.log(` Admin Portal:     http://localhost:${PORT}/admin`);
-      console.log(` Admin Login:      http://localhost:${PORT}/admin/login`);
-      console.log(` Environment:      ${process.env.NODE_ENV || 'development'}`);
-      console.log('========================================================');
-    });
-  } catch (err) {
-    console.error('[Fatal Bootstrap Error]', err);
-    process.exit(1);
+// -------------------------------------------------------------
+// Local Server Bootstrap
+// -------------------------------------------------------------
+if (require.main === module) {
+  async function startServer() {
+    try {
+      console.log('[Server] Initializing database...');
+      await db.initDatabase();
+      console.log('[Server] Database initialized successfully.');
+
+      app.listen(PORT, () => {
+        console.log('========================================================');
+        console.log(` ERETO NAMUNYAK CBO SERVER RUNNING`);
+        console.log(` Local URL:        http://localhost:${PORT}`);
+        console.log(` Admin Portal:     http://localhost:${PORT}/admin`);
+        console.log(` Admin Login:      http://localhost:${PORT}/admin/login`);
+        console.log(` Environment:      ${process.env.NODE_ENV || 'development'}`);
+        console.log('========================================================');
+      });
+    } catch (err) {
+      console.error('[Fatal Bootstrap Error]', err);
+      process.exit(1);
+    }
   }
-}
 
-startServer();
+  startServer();
+}

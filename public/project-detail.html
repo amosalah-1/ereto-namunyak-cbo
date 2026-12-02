@@ -90,6 +90,28 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const container = document.getElementById('project-detail-container');
+      const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+      const safeText = (value, fallback = '') => {
+        const text = String(value ?? '').trim();
+        return escapeHtml(text || fallback);
+      };
+      const safeImageUrl = (value, fallback = '/images/environment-conservation.jpeg') => {
+        const url = String(value || '').trim();
+        if (!url) return fallback;
+        if (url.startsWith('/')) return escapeHtml(url);
+        try {
+          const parsed = new URL(url);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? escapeHtml(parsed.href) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      };
+
       const params = new URLSearchParams(window.location.search);
       let identifier = params.get('slug') || params.get('id');
 
@@ -106,10 +128,10 @@
       }
 
       try {
-        const res = await fetch(`/api/projects/${identifier}`);
-        const data = await res.json();
+        const res = await fetch(`/api/projects/${encodeURIComponent(identifier)}`);
+        const data = await res.json().catch(() => null);
 
-        if (!data.success || !data.data) {
+        if (!res.ok || !data || !data.success || !data.data) {
           container.innerHTML = `
             <div style="text-align:center; padding: 60px;">
               <h2>Project Not Found</h2>
@@ -121,7 +143,15 @@
         }
 
         const p = data.data;
-        document.title = `${p.title} | Ereto Namunyak CBO`;
+        const title = safeText(p.title, 'Project');
+        const categoryName = safeText(p.category_name, 'Community Outreach');
+        const location = safeText(p.location, 'Kenya');
+        const shortDescription = safeText(p.short_description);
+        const fullDescription = escapeHtml(p.full_description || '').replace(/\r\n|\r|\n/g, '\n');
+        const status = ['published', 'draft', 'archived'].includes(p.status) ? p.status : 'published';
+        const coverImage = safeImageUrl(p.cover_image);
+        const startDate = safeText(p.start_date, 'Ongoing');
+        document.title = `${String(p.title || 'Project')} | Ereto Namunyak CBO`;
 
         const target = parseFloat(p.target_amount) || 0;
         const raised = parseFloat(p.raised_amount) || 0;
@@ -132,44 +162,44 @@
           <div style="margin-bottom: 25px; font-size: 0.9rem; color: var(--text-muted);">
             <a href="/" style="color: var(--primary);">Home</a> &bull; 
             <a href="/projects.html" style="color: var(--primary);">Projects</a> &bull; 
-            <span>${p.title}</span>
+            <span>${title}</span>
           </div>
 
           <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 45px; align-items: start;">
             <!-- Left: Media & Full Story -->
             <div>
               <div style="position: relative; border-radius: var(--radius-xl); overflow: hidden; height: 420px; box-shadow: var(--shadow-xl); margin-bottom: 30px;">
-                <img src="${p.cover_image || '/images/environment-conservation.jpeg'}" alt="${p.title}" style="width: 100%; height: 100%; object-fit: cover;">
+                <img src="${coverImage}" alt="${title}" style="width: 100%; height: 100%; object-fit: cover;">
                 <span style="position: absolute; top: 20px; left: 20px; background: rgba(23, 107, 69, 0.92); color: #fff; padding: 8px 16px; border-radius: var(--radius-full); font-size: 0.85rem; font-weight: 700;">
-                  ${p.category_name || 'Community Outreach'}
+                  ${categoryName}
                 </span>
-                <span class="status-pill ${p.status}" style="position: absolute; top: 20px; right: 20px;">
-                  ${p.status}
+                <span class="status-pill ${status}" style="position: absolute; top: 20px; right: 20px;">
+                  ${status}
                 </span>
               </div>
 
-              <h1 style="font-size: 2.4rem; color: var(--text-dark); margin-bottom: 16px;">${p.title}</h1>
+              <h1 style="font-size: 2.4rem; color: var(--text-dark); margin-bottom: 16px;">${title}</h1>
 
               <div style="display: flex; gap: 24px; color: var(--text-muted); font-size: 0.92rem; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 16px;">
-                <span><i class="fas fa-map-marker-alt" style="color: var(--primary);"></i> ${p.location}</span>
-                <span><i class="fas fa-calendar-alt" style="color: var(--primary);"></i> ${p.start_date || 'Ongoing'}</span>
+                <span><i class="fas fa-map-marker-alt" style="color: var(--primary);"></i> ${location}</span>
+                <span><i class="fas fa-calendar-alt" style="color: var(--primary);"></i> ${startDate}</span>
                 <span><i class="fas fa-shield-alt" style="color: var(--primary);"></i> Verified CBO Initiative</span>
               </div>
 
               <div style="line-height: 1.8; color: var(--text-body); font-size: 1.05rem; margin-bottom: 40px;">
                 <h3 style="margin-bottom: 12px; color: var(--primary);">Executive Summary</h3>
-                <p style="margin-bottom: 20px; font-weight: 500;">${p.short_description}</p>
+                <p style="margin-bottom: 20px; font-weight: 500;">${shortDescription}</p>
                 <h3 style="margin-bottom: 12px; color: var(--primary);">Detailed Community Impact & Objectives</h3>
-                <p style="white-space: pre-line;">${p.full_description}</p>
+                <p style="white-space: pre-line;">${fullDescription}</p>
               </div>
 
               <!-- Share Buttons -->
               <div style="background: #f8faf9; padding: 20px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between;">
                 <span style="font-weight: 700; color: var(--text-dark);"><i class="fas fa-share-alt"></i> Share this cause:</span>
                 <div class="social-links">
-                  <a href="https://wa.me/?text=${encodeURIComponent(p.title + ' ' + window.location.href)}" target="_blank" class="social-icon" style="background: #25D366;"><i class="fab fa-whatsapp"></i></a>
-                  <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}" target="_blank" class="social-icon" style="background: #1877F2;"><i class="fab fa-facebook-f"></i></a>
-                  <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(p.title)}&url=${encodeURIComponent(window.location.href)}" target="_blank" class="social-icon" style="background: #1DA1F2;"><i class="fab fa-twitter"></i></a>
+                  <a href="https://wa.me/?text=${encodeURIComponent(String(p.title || 'Project') + ' ' + window.location.href)}" target="_blank" rel="noopener noreferrer" class="social-icon" style="background: #25D366;"><i class="fab fa-whatsapp"></i></a>
+                  <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}" target="_blank" rel="noopener noreferrer" class="social-icon" style="background: #1877F2;"><i class="fab fa-facebook-f"></i></a>
+                  <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(String(p.title || 'Project'))}&url=${encodeURIComponent(window.location.href)}" target="_blank" rel="noopener noreferrer" class="social-icon" style="background: #1DA1F2;"><i class="fab fa-twitter"></i></a>
                 </div>
               </div>
             </div>
@@ -203,7 +233,7 @@
                   <i class="fas fa-check-circle"></i> <strong>100% of your donation</strong> directly finances procurement and local operations for this project.
                 </div>
 
-                <a href="/donate.html?project=${p.id}" class="btn btn-secondary btn-lg" style="width: 100%; margin-bottom: 15px;">
+                <a href="/donate.html?project=${encodeURIComponent(p.id)}" class="btn btn-secondary btn-lg" style="width: 100%; margin-bottom: 15px;">
                   <i class="fas fa-heart"></i> Donate to this Project
                 </a>
 
@@ -215,7 +245,7 @@
           </div>
         `;
       } catch (err) {
-        container.innerHTML = `<p style="color:red; text-align:center;">Failed to load project: ${err.message}</p>`;
+        container.innerHTML = `<p style="color:red; text-align:center;">Failed to load project: ${escapeHtml(err.message)}</p>`;
       }
     });
   </script>

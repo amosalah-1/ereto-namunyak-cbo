@@ -30,7 +30,7 @@ router.get('/admin/dashboard', (req, res) => {
   if (!req.session || !req.session.adminUser || !req.session.adminUser.id) {
     return res.redirect('/admin/login');
   }
-  return res.sendFile(path.join(PUBLIC_DIR, 'admin', 'dashboard.html'));
+  return res.sendFile(path.join(__dirname, '..', 'views', 'admin', 'dashboard.html'));
 });
 
 // Single project detail route

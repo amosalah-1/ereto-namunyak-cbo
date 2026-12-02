@@ -48,7 +48,7 @@ async function createTeamMember(req, res) {
 
     let photoUrl = '/images/peter-shuel-founder.jpeg';
     if (req.file) {
-      photoUrl = `/uploads/${req.file.filename}`;
+      photoUrl = req.file.url;
     } else if (req.body.photo_url) {
       photoUrl = req.body.photo_url;
     }
@@ -93,7 +93,7 @@ async function updateTeamMember(req, res) {
 
     let photoUrl = member.photo_url;
     if (req.file) {
-      photoUrl = `/uploads/${req.file.filename}`;
+      photoUrl = req.file.url;
     } else if (req.body.photo_url) {
       photoUrl = req.body.photo_url;
     }

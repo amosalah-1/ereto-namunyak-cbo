@@ -117,6 +117,7 @@ A modern, database-driven website and administration platform developed for **Er
    SUPABASE_URL=https://[project-ref].supabase.co
    SUPABASE_ANON_KEY=...
    SUPABASE_SERVICE_ROLE_KEY=...
+   PUBLIC_MEDIA_BUCKET=media
 
    # Pesapal Payment Gateway v3
    PESAPAL_CONSUMER_KEY=demo_pesapal_consumer_key
@@ -208,46 +209,33 @@ The test verifies:
 
 ---
 
-## 9. Production Deployment
+## 9. Production Deployment on Vercel
 
-### Option A: Railway / Render / DigitalOcean App Platform
-1. Connect the Git repository.
-2. Build Command: `npm install`
-3. Start Command: `npm start`
-4. Set Environment Variables (`DATABASE_URL`, `SESSION_SECRET`, `PESAPAL_*`, `NODE_ENV=production`).
+The site and Express API deploy together to Vercel: public files are served as static assets, while `api/index.js` runs the Express app as a Vercel Function. PostgreSQL, sessions, and uploaded media use Supabase so data persists across function invocations.
 
-### Option B: Ubuntu Linux VPS (Nginx + PM2)
-1. Install Node.js v20+ and PM2:
-   ```bash
-   sudo npm install -g pm2
-   ```
-2. Start application with PM2:
-   ```bash
-   pm2 start server.js --name "ereto-cbo"
-   pm2 save
-   pm2 startup
-   ```
-3. Configure Nginx reverse proxy passing traffic on port 80/443 to `http://localhost:5000`.
-4. Install free SSL with Certbot:
-   ```bash
-   sudo certbot --nginx -d eretonamunyak.org -d www.eretonamunyak.org
-   ```
+1. Push the repository to GitHub and import it into Vercel. Keep `.env`, cookies, and the local SQLite database out of Git; never commit secrets.
+2. Create a Supabase project. In its SQL Editor, run `database/schema.sql`, then run `database/seed.sql` if you want the sample content. Use the Supabase **session pooler** connection string as `DATABASE_URL`.
+3. In Supabase Storage, create a **public** bucket named `media` (or choose another name and set `PUBLIC_MEDIA_BUCKET` to match).
+4. Add these Vercel Environment Variables for Production and Preview as appropriate:
+   - `NODE_ENV=production`
+   - `DATABASE_URL` — Supabase PostgreSQL session-pooler URI.
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` — the service-role key is server-only; never add it to frontend code.
+   - `PUBLIC_MEDIA_BUCKET=media`
+   - `SESSION_SECRET` — a random secret with at least 32 characters.
+   - `APP_URL` — the deployed HTTPS domain, for example `https://your-project.vercel.app`.
+   - `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, and `PESAPAL_ENVIRONMENT`. For live payments, configure `PESAPAL_CALLBACK_URL` and `PESAPAL_IPN_URL` to the deployed domain.
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email notifications are required.
+5. In Vercel, use the repository root as the project root and deploy. No custom build or start command is needed; `vercel.json` routes requests to the Express function and includes the app's static/data files.
+6. Create the first administrator once by running `npm run seed:admin` in a trusted local environment configured with the same production `DATABASE_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, and optional `INITIAL_ADMIN_NAME`. Do not put these credentials in frontend code or commit them.
+7. Verify the homepage, `/admin/login`, public APIs, admin login/session, and Pesapal callback/IPN URLs after deployment.
 
-### Option C: Render (free demo)
-
-This repository includes a `render.yaml` Blueprint for Render's free Express web service with an external Supabase PostgreSQL database. Admin sessions are stored in PostgreSQL. Supabase Free includes 500 MB of database space and may pause projects after a week of inactivity. Render's free web service sleeps after 15 minutes without traffic, and uploaded files are lost when its ephemeral filesystem resets. Free Render services cannot use persistent disks, and outbound SMTP on ports 25, 465, and 587 is blocked.
-
-1. Push this project to a Git provider repository. `.env`, local cookies, and the SQLite database are excluded by `.gitignore`; never commit secrets.
-2. Create a Supabase Free project. Copy its PostgreSQL connection string from the Supabase dashboard; use the session pooler connection string for the Render service.
-3. In Render, create a Blueprint from this repository. Set `DATABASE_URL` to the Supabase connection string, `SESSION_SECRET` to at least 32 random characters, and provide `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD`. These are required before the app and initial admin-seeding hook can run.
-4. After Render assigns the service URL, set `APP_URL` to that exact `https://...onrender.com` URL, then open `/admin/login` and verify the demo.
-5. Avoid uploading anything you cannot afford to lose. Use Supabase Storage or another persistent object store for uploaded media before relying on admin uploads; the current app writes them to Render's temporary filesystem.
+Vercel's request body limit means admin image uploads are limited to 4 MB and are sent to Supabase Storage. Existing files in `public/uploads` are part of the deployment; new uploads are stored in the configured public Supabase bucket. Vercel function storage is not persistent, so do not use the local SQLite fallback for deployment.
 
 ---
 
 ## 10. License & Support
 
-Developed for **Ereto Namunyak Community-Based Organization**.
+Developed for **Ereto Namunyak ICT Team**.
 All rights reserved &copy; 2026.
 Registration Number: `CBO/KJD/2022/0488`.
-Inquiries: `info@eretonamunyak.org` | Tel: `+254 722 000 000`.
+Inquiries: `eretonamunyak@gmail.com` | Tel: `+254 719 584 657`.

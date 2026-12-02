@@ -34,7 +34,7 @@ router.post('/media/upload', upload.single('file'), (req, res) => {
   return res.json({
     success: true,
     message: 'File uploaded successfully.',
-    url: `/uploads/${req.file.filename}`,
+    url: req.file.url,
     filename: req.file.filename
   });
 });
