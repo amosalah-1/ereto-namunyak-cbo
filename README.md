@@ -89,7 +89,7 @@ A modern, database-driven website and administration platform developed for **Er
 ## 5. Quick Start & Installation
 
 ### Prerequisites
-- Node.js (v18 or higher; tested on v24.22.3)
+- Node.js (v24; tested on v24.22.3)
 - npm (v9 or higher)
 
 ### Installation Steps
