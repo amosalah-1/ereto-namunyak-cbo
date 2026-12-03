@@ -29,7 +29,7 @@ if (databaseUrl && (databaseUrl.startsWith('postgres://') || databaseUrl.startsW
   try {
     // Every serverless instance opens its own pool, so keep it small to avoid exhausting
     // Supabase's pooler ("max clients reached"). Override with PG_POOL_MAX if needed.
-    const defaultPoolMax = process.env.VERCEL ? 3 : 10;
+    const defaultPoolMax = process.env.VERCEL ? 1 : 3;
     pgPool = new Pool({
       connectionString: databaseUrl,
       ssl: databaseUrl.includes('localhost') ? false : { rejectUnauthorized: false },
