@@ -112,11 +112,7 @@ app.get('/admin/dashboard.html', (req, res) => {
 // Serve public directory
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Serve existing images folder directly at /images
-const imagesDir = path.join(__dirname, 'images');
-if (fs.existsSync(imagesDir)) {
-  app.use('/images', express.static(imagesDir));
-}
+// Site images live in public/images and are served by the static middleware above.
 
 // Serve uploaded user files at /uploads
 const uploadsDir = path.join(__dirname, 'public', 'uploads');

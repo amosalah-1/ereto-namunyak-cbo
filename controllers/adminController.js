@@ -332,7 +332,7 @@ async function getMediaFiles(req, res) {
       }
     }
 
-    const imagesPath = path.join(__dirname, '..', 'images');
+    const imagesPath = path.join(__dirname, '..', 'public', 'images');
     if (fs.existsSync(imagesPath)) {
       const imgFiles = fs.readdirSync(imagesPath);
       imgFiles.forEach(f => {

@@ -591,3 +591,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Decorative login background must not create horizontal scrolling on phones */
+.login-bg-shapes {
+  overflow: hidden;
+}
+body {
+  overflow-x: hidden;
+}

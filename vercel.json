@@ -4,7 +4,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "{database,images,public,views}/**"
+      "includeFiles": "{database,public,views}/**"
     }
   },
   "rewrites": [

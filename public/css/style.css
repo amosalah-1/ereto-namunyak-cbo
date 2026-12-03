@@ -171,8 +171,10 @@ button, input, select, textarea {
 .brand-logo img {
   width: 50px;
   height: 50px;
+  flex-shrink: 0;
   border-radius: var(--radius-full);
-  object-fit: cover;
+  object-fit: contain;
+  background: #FFFFFF;
   border: 2px solid var(--primary);
   box-shadow: var(--shadow-sm);
   transition: transform var(--transition-fast);
@@ -253,6 +255,8 @@ button, input, select, textarea {
 /* Mobile Toggle */
 .mobile-toggle {
   display: none;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--primary);
@@ -265,9 +269,12 @@ button, input, select, textarea {
 .mobile-nav {
   position: fixed;
   top: 0;
-  right: -100%;
-  width: 310px;
+  right: 0;
+  width: min(310px, 86vw);
   height: 100vh;
+  height: 100dvh;
+  transform: translateX(105%);
+  visibility: hidden;
   background: #FFFFFF;
   box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
   z-index: 1050;
@@ -275,12 +282,14 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.4s;
   overflow-y: auto;
 }
 
 .mobile-nav.open {
-  right: 0;
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
 }
 
 .mobile-nav-backdrop {
@@ -615,7 +624,7 @@ button, input, select, textarea {
    ========================================================================== */
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 32px;
 }
 
@@ -776,7 +785,7 @@ button, input, select, textarea {
    ========================================================================== */
 .pillars-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 30px;
 }
 
@@ -848,13 +857,13 @@ button, input, select, textarea {
    ========================================================================== */
 .team-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
   gap: 30px;
 }
 
 .team-directory-controls {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(min(100%, 220px), 1fr);
   gap: 18px;
   max-width: 860px;
   margin: 0 auto 12px;
@@ -1017,7 +1026,7 @@ button, input, select, textarea {
    ========================================================================== */
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 24px;
 }
 
@@ -1222,12 +1231,12 @@ button, input, select, textarea {
 }
 
 @media (max-width: 768px) {
-  .nav-menu,
-  .nav-cta {
+  .nav-menu {
     display: none;
   }
+  /* .nav-cta holds the hamburger button, so it must stay visible on phones */
   .mobile-toggle {
-    display: block;
+    display: flex;
   }
   .hero-title {
     font-size: 2.2rem;
@@ -1250,5 +1259,121 @@ button, input, select, textarea {
     flex-direction: column;
     gap: 14px;
     text-align: center;
+  }
+}
+
+/* ==========================================================================
+   MOBILE RESPONSIVENESS FIXES
+   Several page layouts use inline grid/flex styles, which normal media queries
+   cannot override, so they are targeted by attribute selector here.
+   ========================================================================== */
+
+/* Safety net: never allow sideways scrolling on a phone */
+body {
+  overflow-x: hidden;
+}
+
+/* Grid/flex children may shrink below their content width */
+[style*="display: grid"] > *,
+[style*="display:grid"] > * {
+  min-width: 0;
+}
+
+/* Two-column page sections -> single column on tablets and phones */
+@media (max-width: 900px) {
+  [style*="grid-template-columns: 1fr 1.3fr"],
+  [style*="grid-template-columns: 1.2fr 1fr"],
+  [style*="grid-template-columns: 1.4fr 1fr"],
+  [style*="grid-template-columns: 1fr 1fr; gap: 50px"],
+  [style*="grid-template-columns: 1fr 1fr; gap: 40px"],
+  [style*="grid-template-columns: repeat(3, 1fr)"] {
+    grid-template-columns: 1fr !important;
+  }
+  [style*="gap: 50px"],
+  [style*="gap: 45px"],
+  [style*="gap: 40px"] {
+    gap: 28px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .container,
+  .container-fluid {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .donation-card {
+    padding: 28px 20px;
+  }
+  .brand-logo img {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-wrapper {
+    height: 70px;
+  }
+  /* Keep the CTA row compact: the drawer already has a full-width Donate button */
+  .nav-cta .btn {
+    display: none;
+  }
+  .mobile-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Decorative badges that hang outside their card */
+  [style*="right: -20px"] {
+    right: 8px !important;
+  }
+}
+
+/* Form rows with two fields side by side -> one per row on phones */
+@media (max-width: 600px) {
+  [style*="grid-template-columns: 1fr 1fr; gap: 18px"],
+  [style*="grid-template-columns: 1fr 1fr; gap: 20px"] {
+    grid-template-columns: 1fr !important;
+  }
+  /* Button rows wrap and the buttons fill the width */
+  [style*="display: flex"][style*="justify-content: center"] {
+    flex-wrap: wrap;
+  }
+  [style*="display: flex"][style*="justify-content: center"] > .btn {
+    flex: 1 1 100%;
+  }
+  /* Rows of trust badges / meta info */
+  [style*="display: flex; gap: 20px"],
+  [style*="display: flex; gap: 24px"] {
+    flex-wrap: wrap;
+    gap: 12px 18px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  [style*="grid-template-columns: 1fr 1fr; gap: 16px"] {
+    grid-template-columns: 1fr !important;
+  }
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+  .btn-lg {
+    padding: 14px 20px;
+    font-size: 1rem;
+  }
+  .hero-title {
+    font-size: 1.9rem;
+    letter-spacing: -0.5px;
+  }
+  .hero-desc {
+    font-size: 1.02rem;
+  }
+  .brand-title {
+    font-size: 1.05rem;
+  }
+  .brand-subtitle {
+    font-size: 0.62rem;
+    letter-spacing: 0.5px;
+  }
+  .brand-logo {
+    gap: 10px;
   }
 }
