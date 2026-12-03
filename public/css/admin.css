@@ -577,18 +577,61 @@
 @media (max-width: 768px) {
   .admin-sidebar {
     transform: translateX(-100%);
+    width: min(280px, 86vw);
+    box-shadow: 12px 0 30px rgba(0, 0, 0, 0.18);
   }
   .admin-sidebar.open {
     transform: translateX(0);
   }
   .admin-main {
     margin-left: 0;
+    width: 100%;
   }
   .sidebar-toggle-btn {
     display: block;
+    min-width: 44px;
+    min-height: 44px;
   }
   .stats-cards-grid {
     grid-template-columns: 1fr;
+  }
+  .admin-topbar {
+    height: 62px;
+    padding: 0 14px;
+  }
+  .admin-body {
+    padding: 16px 12px 24px;
+  }
+  .page-heading-title {
+    font-size: 1.05rem;
+  }
+  .website-link-pill {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+    font-size: 0;
+  }
+  .website-link-pill i {
+    font-size: 1rem;
+  }
+  .login-actions-row {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .admin-login-body {
+    align-items: flex-start;
+    padding: 16px;
+  }
+  .admin-login-card {
+    margin: auto 0;
+    padding: 30px 20px;
+  }
+  .admin-table-responsive {
+    border-radius: 8px;
+  }
+  .admin-table {
+    min-width: 680px;
   }
 }
 

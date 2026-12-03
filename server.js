@@ -82,6 +82,7 @@ app.use(
     secret: sessionSecret || 'local-development-session-secret',
     resave: false,
     saveUninitialized: false,
+    rolling: true,
     store: db.isPostgres()
       ? new PgSessionStore({
           pool: db.getPool(),
@@ -93,6 +94,7 @@ app.use(
       httpOnly: true,
       secure: isProduction,
       sameSite: 'lax',
+      path: '/',
       maxAge: 8 * 60 * 60 * 1000 // 8 hours default
     }
   })

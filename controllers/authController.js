@@ -61,10 +61,12 @@ async function login(req, res) {
       req.session.cookie.maxAge = 8 * 60 * 60 * 1000; // 8 hours
     }
 
-    // Update last_login_at
-    await db.query('UPDATE admin_users SET last_login_at = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
+    await new Promise((resolve, reject) => {
+      req.session.save((err) => err ? reject(err) : resolve());
+    });
 
-    // Log Activity
+    // Update last_login_at and record the login after the session is persisted.
+    await db.query('UPDATE admin_users SET last_login_at = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
     await db.logActivity({
       userId: user.id,
       userEmail: user.email,
@@ -114,7 +116,13 @@ async function logout(req, res) {
       if (err) {
         console.error('[Logout Session Destroy Error]', err);
       }
-      res.clearCookie('connect.sid');
+      res.clearCookie('ereto_admin_sid', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/'
+      });
+      res.clearCookie('connect.sid', { path: '/' });
       return res.json({ success: true, message: 'Logged out successfully', redirect: '/admin/login' });
     });
   } catch (err) {

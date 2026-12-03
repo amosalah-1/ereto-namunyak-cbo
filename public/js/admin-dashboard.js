@@ -44,6 +44,10 @@ function initAdminDashboard() {
   const sidebar = document.querySelector('.admin-sidebar');
   sidebarToggle?.addEventListener('click', () => sidebar?.classList.toggle('open'));
 
+  document.querySelectorAll('.sidebar-link[data-tab]').forEach(link => {
+    link.addEventListener('click', () => sidebar?.classList.remove('open'));
+  });
+
   // Verify the session and load initial analytics without delaying control binding.
   initAdminSession().then(authenticated => {
     if (authenticated) loadAnalytics();
@@ -64,7 +68,7 @@ if (document.readyState === 'loading') {
  */
 async function initAdminSession() {
   try {
-    const res = await fetch('/api/auth/me');
+    const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
     if (!res.ok) {
       window.location.href = '/admin/login';
       return false;
@@ -347,7 +351,7 @@ function triggerTabLoader(tabId) {
 async function handleLogout() {
   if (confirm('Are you sure you want to end your administrative session?')) {
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } catch (_) {}
     window.location.href = '/admin/login';
   }
