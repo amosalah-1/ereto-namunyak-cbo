@@ -479,11 +479,27 @@ async function initDatabase() {
   }
 }
 
+async function close() {
+  if (isPg && pgPool) {
+    await pgPool.end();
+  }
+
+  if (sqliteDb) {
+    await new Promise((resolve, reject) => {
+      sqliteDb.close((err) => {
+        if (err) return reject(err);
+        resolve();
+      });
+    });
+  }
+}
+
 module.exports = {
   query,
   getOne,
   logActivity,
   initDatabase,
+  close,
   getPool: () => pgPool,
   isPostgres: () => isPg,
   toDbBoolean,
