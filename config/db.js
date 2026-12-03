@@ -6,7 +6,6 @@
 
 const { Pool } = require('pg');
 const { createClient } = require('@supabase/supabase-js');
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
@@ -28,10 +27,17 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABAS
 
 if (databaseUrl && (databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://'))) {
   try {
+    // Every serverless instance opens its own pool, so keep it small to avoid exhausting
+    // Supabase's pooler ("max clients reached"). Override with PG_POOL_MAX if needed.
+    const defaultPoolMax = process.env.VERCEL ? 3 : 10;
     pgPool = new Pool({
       connectionString: databaseUrl,
-      ssl: databaseUrl.includes('localhost') ? false : { rejectUnauthorized: false }
+      ssl: databaseUrl.includes('localhost') ? false : { rejectUnauthorized: false },
+      max: parseInt(process.env.PG_POOL_MAX, 10) || defaultPoolMax,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 8000
     });
+    pgPool.on('error', (err) => console.error('[DB] Idle PostgreSQL client error:', err.message));
     isPg = true;
     console.log('[DB] Connected via PostgreSQL pool (Supabase)');
   } catch (err) {
@@ -50,6 +56,9 @@ if (supabaseUrl && supabaseKey) {
 
 // 2. Initialize local SQLite fallback if PostgreSQL is not configured
 if (!isPg) {
+  // Loaded lazily: sqlite3 is a native module that is only needed for local development,
+  // so production/Vercel (PostgreSQL) never has to load it.
+  const sqlite3 = require('sqlite3').verbose();
   const dbDir = path.join(__dirname, '..', 'database');
   if (!fs.existsSync(dbDir)) {
     fs.mkdirSync(dbDir, { recursive: true });

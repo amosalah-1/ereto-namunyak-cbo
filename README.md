@@ -218,14 +218,14 @@ The site and Express API deploy together to Vercel: public files are served as s
 3. In Supabase Storage, create a **public** bucket named `media` (or choose another name and set `PUBLIC_MEDIA_BUCKET` to match).
 4. Add these Vercel Environment Variables for Production and Preview as appropriate:
    - `NODE_ENV=production`
-   - `DATABASE_URL` — Supabase PostgreSQL session-pooler URI.
+   - `DATABASE_URL` — Supabase PostgreSQL **transaction-pooler** URI (port `6543`). Serverless functions open many short-lived connections, and the session pooler (port `5432`) runs out of clients under load. If the password contains special characters such as `@`, URL-encode them (`@` becomes `%40`). The app pool is capped at 3 connections per instance on Vercel (override with `PG_POOL_MAX`).
    - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` — the service-role key is server-only; never add it to frontend code.
    - `PUBLIC_MEDIA_BUCKET=media`
    - `SESSION_SECRET` — a random secret with at least 32 characters.
    - `APP_URL` — the deployed HTTPS domain, for example `https://your-project.vercel.app`.
    - `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, and `PESAPAL_ENVIRONMENT`. For live payments, configure `PESAPAL_CALLBACK_URL` and `PESAPAL_IPN_URL` to the deployed domain.
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email notifications are required.
-5. In Vercel, use the repository root as the project root and deploy. No custom build or start command is needed; `vercel.json` routes requests to the Express function and includes the app's static/data files.
+5. In Vercel, use the repository root as the project root, leave the Framework Preset as **Other**, and deploy. If a required variable is missing, the function now returns a JSON message naming it instead of crashing. No custom build or start command is needed; `vercel.json` routes requests to the Express function and includes the app's static/data files.
 6. Create the first administrator once by running `npm run seed:admin` in a trusted local environment configured with the same production `DATABASE_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, and optional `INITIAL_ADMIN_NAME`. Do not put these credentials in frontend code or commit them.
 7. Verify the homepage, `/admin/login`, public APIs, admin login/session, and Pesapal callback/IPN URLs after deployment.
 
