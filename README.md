@@ -237,4 +237,4 @@ Vercel's request body limit means admin image uploads are limited to 4 MB and ar
 Developed for **Ereto Namunyak ICT Team**.
 All rights reserved &copy; 2026.
 Registration Number: `CBO/KJD/2022/0488`.
-Inquiries: `eretonamunyak@gmail.com` | Tel: `+254 719 584 657`.
+Inquiries: `eretonamunyak@gmail.com` | Tel: `0719584657`.

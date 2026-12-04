@@ -19,10 +19,10 @@ async function seedAdmin() {
   await db.initDatabase();
 
   const name = process.env.INITIAL_ADMIN_NAME || 'Ereto Super Admin';
-  const email = (process.env.INITIAL_ADMIN_EMAIL || 'admin@eretonamunyak.org').toLowerCase().trim();
+  const email = (process.env.INITIAL_ADMIN_EMAIL || 'eretonamunyak@gmail.com').toLowerCase().trim();
   const password = process.env.INITIAL_ADMIN_PASSWORD || 'AdminEreto2026!';
   const role = process.env.INITIAL_ADMIN_ROLE || 'super_admin';
-  const phone = process.env.INITIAL_ADMIN_PHONE || '+254 722 000 000';
+  const phone = process.env.INITIAL_ADMIN_PHONE || '0719584657';
 
   const existing = await db.getOne('SELECT id, email, role FROM admin_users WHERE email = $1', [email]);
 

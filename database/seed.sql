@@ -371,8 +371,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO website_settings (setting_key, setting_value, category, description) VALUES
 ('site_name', 'Ereto Namunyak CBO', 'general', 'Organization official legal name'),
 ('site_tagline', 'Empowering Communities, Restoring Hope, Building Resilient Futures', 'general', 'Motto & slogan'),
-('contact_email', 'info@eretonamunyak.org', 'contact', 'Public inquiry email address'),
-('contact_phone', '+254 722 000 000', 'contact', 'Official helpline and WhatsApp phone'),
+('contact_email', 'eretonamunyak@gmail.com', 'contact', 'Public inquiry email address'),
+('contact_phone', '0719584657', 'contact', 'Official helpline and WhatsApp phone'),
 ('contact_address', 'P.O. Box 128 - 01100, Kajiado Central, Kenya', 'contact', 'Physical office address'),
 ('reg_number', 'CBO/KJD/2022/0488', 'general', 'Government CBO registration certificate number'),
 ('hero_title', 'Empowering Maasai Communities with Dignity & Sustainable Hope', 'homepage', 'Main hero heading text'),

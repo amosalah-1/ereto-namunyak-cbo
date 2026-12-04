@@ -398,8 +398,8 @@ async function runLocalSeed(query) {
   const settings = [
     ['site_name', 'Ereto Namunyak CBO', 'general', 'Organization legal name'],
     ['site_tagline', 'Empowering Communities, Restoring Hope, Building Resilient Futures', 'general', 'Motto & slogan'],
-    ['contact_email', 'info@eretonamunyak.org', 'contact', 'Public inquiry email address'],
-    ['contact_phone', '+254 722 000 000', 'contact', 'Official helpline and WhatsApp phone'],
+    ['contact_email', 'eretonamunyak@gmail.com', 'contact', 'Public inquiry email address'],
+    ['contact_phone', '0719584657', 'contact', 'Official helpline and WhatsApp phone'],
     ['contact_address', 'P.O. Box 128 - 01100, Kajiado Central, Kenya', 'contact', 'Physical office address'],
     ['reg_number', 'CBO/KJD/2022/0488', 'general', 'Government CBO registration certificate number'],
     ['hero_title', 'Empowering Maasai Communities with Dignity & Sustainable Hope', 'homepage', 'Main hero heading text'],
@@ -428,11 +428,11 @@ async function runLocalSeed(query) {
     throw new Error('Production database seeding requires INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD.');
   }
 
-  const adminEmail = process.env.INITIAL_ADMIN_EMAIL || 'admin@eretonamunyak.org';
+  const adminEmail = process.env.INITIAL_ADMIN_EMAIL || 'eretonamunyak@gmail.com';
   const adminPass = process.env.INITIAL_ADMIN_PASSWORD || 'AdminEreto2026!';
   const adminName = process.env.INITIAL_ADMIN_NAME || 'Ereto Super Admin';
   const adminRole = process.env.INITIAL_ADMIN_ROLE || 'super_admin';
-  const adminPhone = process.env.INITIAL_ADMIN_PHONE || '+254722000000';
+  const adminPhone = process.env.INITIAL_ADMIN_PHONE || '0719584657';
 
   const checkUser = await query(`SELECT id FROM admin_users WHERE email = $1`, [adminEmail]);
   if (!checkUser.rows || checkUser.rows.length === 0) {

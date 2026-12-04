@@ -5,7 +5,7 @@ process.env.DATABASE_URL = 'postgresql://test:test@localhost:6543/test';
 process.env.SMTP_HOST = 'smtp.invalid';
 process.env.SMTP_USER = 'test@invalid.example';
 process.env.SMTP_PASS = 'test-only';
-process.env.SMTP_FROM = '"Ereto Namunyak CBO" <info@eretonamunyak.org>';
+process.env.SMTP_FROM = '"Ereto Namunyak CBO" <eretonamunyak@gmail.com>';
 
 const nodemailer = require('nodemailer');
 const sentEmails = [];

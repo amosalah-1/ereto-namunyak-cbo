@@ -47,7 +47,7 @@ const BRAND_HEADER = `
 const BRAND_FOOTER = `
   <div style="background-color: #F8FAF9; padding: 20px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px; color: #666; border-top: 1px solid #E8F5E9;">
     <p style="margin: 0 0 6px;">Ereto Namunyak Community-Based Organization</p>
-    <p style="margin: 0 0 6px;">P.O. Box 128 - 01100, Kajiado Central, Kenya &bull; Tel: +254 722 000 000</p>
+    <p style="margin: 0 0 6px;">P.O. Box 128 - 01100, Kajiado Central, Kenya &bull; Tel: 0719584657</p>
     <p style="margin: 0; color: #999;">Official Reg: CBO/KJD/2022/0488</p>
   </div>
 `;
@@ -99,7 +99,7 @@ async function sendDonationReceipt({ donorName, donorEmail, amount, currency, me
 
   try {
     const info = await mail.sendMail({
-      from: process.env.SMTP_FROM || '"Ereto Namunyak CBO" <donations@eretonamunyak.org>',
+      from: process.env.SMTP_FROM || '"Ereto Namunyak CBO" <eretonamunyak@gmail.com>',
       to: donorEmail,
       subject: `Donation Receipt - ${receiptNumber || merchantReference} | Ereto Namunyak CBO`,
       html
@@ -144,7 +144,7 @@ async function sendPasswordResetEmail({ email, name, resetUrl }) {
 
   try {
     const info = await mail.sendMail({
-      from: process.env.SMTP_FROM || '"Ereto Namunyak Admin" <admin@eretonamunyak.org>',
+      from: process.env.SMTP_FROM || '"Ereto Namunyak Admin" <eretonamunyak@gmail.com>',
       to: email,
       subject: `Password Reset Request - Ereto Namunyak Admin Portal`,
       html
@@ -186,7 +186,7 @@ async function sendApplicationConfirmation({ type, fullName, email }) {
 
   try {
     await mail.sendMail({
-      from: process.env.SMTP_FROM || '"Ereto Namunyak CBO" <join@eretonamunyak.org>',
+      from: process.env.SMTP_FROM || '"Ereto Namunyak CBO" <eretonamunyak@gmail.com>',
       to: email,
       subject: `Application Confirmation - ${roleTitle} | Ereto Namunyak CBO`,
       html
@@ -223,7 +223,7 @@ async function sendContactReply({ recipientName, recipientEmail, subject, origin
     throw error;
   }
 
-  const from = process.env.SMTP_FROM?.trim() || '"Ereto Namunyak CBO" <info@eretonamunyak.org>';
+  const from = process.env.SMTP_FROM?.trim() || '"Ereto Namunyak CBO" <eretonamunyak@gmail.com>';
   const safeSubject = String(subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || 'Your inquiry';
   const safeName = escapeEmailHtml(recipientName || 'there');
   const safeReply = escapeEmailHtml(reply).replace(/\r\n|\r|\n/g, '<br>');
