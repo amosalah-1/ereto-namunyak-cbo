@@ -206,11 +206,10 @@ FROM (VALUES
     8,
     TRUE
 )
-AS seeded_team(name, role, department, bio, photo_url, email, phone, display_order, is_active)
+) AS seeded_team(name, role, department, bio, photo_url, email, phone, display_order, is_active)
 WHERE NOT EXISTS (
     SELECT 1 FROM team_members existing
     WHERE LOWER(existing.name) = LOWER(seeded_team.name)
-);
 );
 
 -- 5. MISSION AREAS & PILLARS
