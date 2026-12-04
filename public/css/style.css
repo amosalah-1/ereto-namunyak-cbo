@@ -783,10 +783,80 @@ button, input, select, textarea {
 /* ==========================================================================
    MISSION PILLARS CARDS
    ========================================================================== */
+.mission-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  margin-bottom: 60px;
+}
+
+.mission-card {
+  border-top: 5px solid var(--secondary);
+}
+
+.mission-intro {
+  margin-bottom: 18px;
+}
+
+.mission-objectives {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: mission-objective;
+}
+
+.mission-objectives li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-light);
+  color: var(--text-body);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  counter-increment: mission-objective;
+}
+
+.mission-objectives li::before {
+  content: counter(mission-objective, decimal-leading-zero);
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.mission-objectives li:hover {
+  border-color: var(--secondary);
+  background: #FFFFFF;
+}
+
 .pillars-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 30px;
+}
+
+@media (max-width: 992px) {
+  .mission-overview-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .mission-overview-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .pillar-card {

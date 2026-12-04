@@ -249,8 +249,11 @@ async function runLocalSeed(query) {
   for (const m of missionAreas) {
     try {
       await query(`
-        INSERT OR IGNORE INTO mission_areas (title, description, icon, image_url, display_order, is_active)
-        VALUES ($1, $2, $3, $4, $5, 1)
+        INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active)
+        SELECT $1, $2, $3, $4, $5, 1
+        WHERE NOT EXISTS (
+          SELECT 1 FROM mission_areas WHERE LOWER(title) = LOWER($1)
+        )
       `, m);
     } catch (_) {}
   }
@@ -271,8 +274,12 @@ async function runLocalSeed(query) {
   for (const g of galleryItems) {
     try {
       await query(`
-        INSERT OR IGNORE INTO gallery (title, category, image_url, description, is_featured)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO gallery (title, category, image_url, description, is_featured)
+        SELECT $1, $2, $3, $4, $5
+        WHERE NOT EXISTS (
+          SELECT 1 FROM gallery
+          WHERE LOWER(title) = LOWER($1) AND image_url = $3
+        )
       `, g);
     } catch (_) {}
   }
@@ -354,8 +361,12 @@ async function runLocalSeed(query) {
   for (const e of events) {
     try {
       await query(`
-        INSERT OR IGNORE INTO events (title, description, event_date, event_time, location, cover_image, is_upcoming, registration_link)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        INSERT INTO events (title, description, event_date, event_time, location, cover_image, is_upcoming, registration_link)
+        SELECT $1, $2, $3, $4, $5, $6, $7, $8
+        WHERE NOT EXISTS (
+          SELECT 1 FROM events
+          WHERE LOWER(title) = LOWER($1) AND event_date = $3 AND LOWER(location) = LOWER($5)
+        )
       `, e);
     } catch (_) {}
   }
@@ -391,8 +402,12 @@ async function runLocalSeed(query) {
   for (const t of testimonials) {
     try {
       await query(`
-        INSERT OR IGNORE INTO testimonials (author_name, role_or_title, quote, photo_url, rating, is_active)
-        VALUES ($1, $2, $3, $4, $5, $6)
+        INSERT INTO testimonials (author_name, role_or_title, quote, photo_url, rating, is_active)
+        SELECT $1, $2, $3, $4, $5, $6
+        WHERE NOT EXISTS (
+          SELECT 1 FROM testimonials
+          WHERE LOWER(author_name) = LOWER($1) AND quote = $3
+        )
       `, t);
     } catch (_) {}
   }

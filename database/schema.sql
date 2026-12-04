@@ -108,6 +108,16 @@ CREATE TABLE IF NOT EXISTS mission_areas (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+WITH ranked_mission_areas AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY LOWER(title) ORDER BY id ASC) AS row_number
+    FROM mission_areas
+)
+DELETE FROM mission_areas
+WHERE id IN (SELECT id FROM ranked_mission_areas WHERE row_number > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_areas_title_unique
+    ON mission_areas (LOWER(title));
+
 -- 9. DONATIONS
 CREATE TABLE IF NOT EXISTS donations (
     id SERIAL PRIMARY KEY,
@@ -201,6 +211,19 @@ CREATE TABLE IF NOT EXISTS events (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+WITH ranked_events AS (
+    SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(title), event_date, LOWER(location)
+        ORDER BY id ASC
+    ) AS rn
+    FROM events
+)
+DELETE FROM events
+WHERE id IN (SELECT id FROM ranked_events WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_identity_unique
+    ON events (LOWER(title), event_date, LOWER(location));
+
 -- 15. GALLERY
 CREATE TABLE IF NOT EXISTS gallery (
     id SERIAL PRIMARY KEY,
@@ -211,6 +234,19 @@ CREATE TABLE IF NOT EXISTS gallery (
     is_featured BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+WITH ranked_gallery AS (
+    SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(title), MD5(image_url)
+        ORDER BY id ASC
+    ) AS rn
+    FROM gallery
+)
+DELETE FROM gallery
+WHERE id IN (SELECT id FROM ranked_gallery WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gallery_identity_unique
+    ON gallery (LOWER(title), MD5(image_url));
 
 -- 16. TESTIMONIALS
 CREATE TABLE IF NOT EXISTS testimonials (
@@ -223,6 +259,19 @@ CREATE TABLE IF NOT EXISTS testimonials (
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+WITH ranked_testimonials AS (
+    SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(author_name), MD5(quote)
+        ORDER BY id ASC
+    ) AS rn
+    FROM testimonials
+)
+DELETE FROM testimonials
+WHERE id IN (SELECT id FROM ranked_testimonials WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_testimonials_identity_unique
+    ON testimonials (LOWER(author_name), MD5(quote));
 
 -- 17. PARTNERS
 CREATE TABLE IF NOT EXISTS partners (

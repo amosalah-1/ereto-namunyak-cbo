@@ -213,7 +213,18 @@ WHERE NOT EXISTS (
 );
 
 -- 5. MISSION AREAS & PILLARS
-INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active) VALUES
+WITH ranked_mission_areas AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY LOWER(title) ORDER BY id ASC) AS rn
+    FROM mission_areas
+)
+DELETE FROM mission_areas
+WHERE id IN (SELECT id FROM ranked_mission_areas WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_areas_title_unique
+    ON mission_areas (LOWER(title));
+
+WITH seeded_mission_areas(title, description, icon, image_url, display_order, is_active) AS (
+    VALUES
 (
     'Education & Scholastic Growth',
     'Unlocking the potential of vulnerable children through bursaries, school supplies, learning infrastructure, and academic mentorship.',
@@ -262,10 +273,27 @@ INSERT INTO mission_areas (title, description, icon, image_url, display_order, i
     6,
     TRUE
 )
-ON CONFLICT DO NOTHING;
+)
+INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active)
+SELECT seeded.title, seeded.description, seeded.icon, seeded.image_url, seeded.display_order, seeded.is_active
+FROM seeded_mission_areas AS seeded
+WHERE NOT EXISTS (
+    SELECT 1 FROM mission_areas existing
+    WHERE LOWER(existing.title) = LOWER(seeded.title)
+);
 
 -- 6. GALLERY
-INSERT INTO gallery (title, category, image_url, description, is_featured) VALUES
+WITH ranked_gallery AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY LOWER(title), MD5(image_url) ORDER BY id ASC) AS rn
+    FROM gallery
+)
+DELETE FROM gallery WHERE id IN (SELECT id FROM ranked_gallery WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gallery_identity_unique
+    ON gallery (LOWER(title), MD5(image_url));
+
+WITH seeded_gallery(title, category, image_url, description, is_featured) AS (
+    VALUES
 ('Tree Planting Drive at Olturoto', 'Environment', '/images/environment-conservation.jpeg', 'Volunteers planting indigenous acacia and cedar seedlings during the rains.', TRUE),
 ('School Desk & Stationery Handover', 'Education', '/images/education-1.jpeg', 'Delivering desks and textbooks to eager primary school learners.', TRUE),
 ('Pastoralist Women Artisan Collective', 'Empowerment', '/images/women-empowerment.jpeg', 'Traditional beadwork workshop showcasing intricate Maasai necklaces.', TRUE),
@@ -275,7 +303,15 @@ INSERT INTO gallery (title, category, image_url, description, is_featured) VALUE
 ('Classroom Learning Sessions', 'Education', '/images/education-3.jpeg', 'Young students participating attentively in their newly renovated classroom.', TRUE),
 ('Community Conservation Briefing', 'Environment', '/images/environment-3.jpeg', 'Field officers demonstrating sustainable soil and moisture conservation techniques.', TRUE),
 ('Inter-Generational Dialogue', 'Church', '/images/church-3.jpeg', 'Youth and community elders discussing community peace and stewardship.', TRUE)
-ON CONFLICT DO NOTHING;
+)
+INSERT INTO gallery (title, category, image_url, description, is_featured)
+SELECT seeded.title, seeded.category, seeded.image_url, seeded.description, seeded.is_featured
+FROM seeded_gallery AS seeded
+WHERE NOT EXISTS (
+    SELECT 1 FROM gallery existing
+    WHERE LOWER(existing.title) = LOWER(seeded.title)
+      AND MD5(existing.image_url) = MD5(seeded.image_url)
+);
 
 -- 7. NEWS & ARTICLES
 INSERT INTO news (title, slug, summary, content, cover_image, author, is_published, published_at) VALUES
@@ -312,11 +348,24 @@ INSERT INTO news (title, slug, summary, content, cover_image, author, is_publish
 ON CONFLICT (slug) DO NOTHING;
 
 -- 8. EVENTS
-INSERT INTO events (title, description, event_date, event_time, location, cover_image, is_upcoming, registration_link) VALUES
+WITH ranked_events AS (
+    SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(title), event_date, LOWER(location)
+        ORDER BY id ASC
+    ) AS rn
+    FROM events
+)
+DELETE FROM events WHERE id IN (SELECT id FROM ranked_events WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_identity_unique
+    ON events (LOWER(title), event_date, LOWER(location));
+
+WITH seeded_events(title, description, event_date, event_time, location, cover_image, is_upcoming, registration_link) AS (
+    VALUES
 (
     'Annual Ereto Namunyak Green Marathon & Tree Planting Expo',
     'Join hundreds of community athletes, conservationists, and families for a 10km run followed by mass tree planting at Olturoto grounds.',
-    '2026-12-05',
+    DATE '2026-12-05',
     '07:00 AM - 01:00 PM EAT',
     'Olturoto Community Grounds, Kajiado County',
     '/images/environment-initiative.jpeg',
@@ -326,7 +375,7 @@ INSERT INTO events (title, description, event_date, event_time, location, cover_
 (
     'Pastoralist Youth Digital Skills & Innovation Summit',
     'A two-day immersive summit covering practical digital freelancing, renewable solar tech, and small business financial management.',
-    '2026-12-18',
+    DATE '2026-12-18',
     '09:00 AM - 04:00 PM EAT',
     'Ereto Community Center, Isinya',
     '/images/youth-empowerment.jpeg',
@@ -336,17 +385,40 @@ INSERT INTO events (title, description, event_date, event_time, location, cover_
 (
     'PWSN Community Medical & Assistive Device Outreach',
     'Free medical assessment, orthopedic screening, and distribution of mobility aids for persons with physical challenges.',
-    '2027-01-16',
+    DATE '2027-01-16',
     '08:30 AM - 04:30 PM EAT',
     'Kajiado Central Health Compound',
     '/images/pwsn-support.jpeg',
     TRUE,
     '/contact.html'
 )
-ON CONFLICT DO NOTHING;
+)
+INSERT INTO events (title, description, event_date, event_time, location, cover_image, is_upcoming, registration_link)
+SELECT seeded.title, seeded.description, seeded.event_date, seeded.event_time, seeded.location,
+       seeded.cover_image, seeded.is_upcoming, seeded.registration_link
+FROM seeded_events AS seeded
+WHERE NOT EXISTS (
+    SELECT 1 FROM events existing
+    WHERE LOWER(existing.title) = LOWER(seeded.title)
+      AND existing.event_date = seeded.event_date
+      AND LOWER(existing.location) = LOWER(seeded.location)
+);
 
 -- 9. TESTIMONIALS
-INSERT INTO testimonials (author_name, role_or_title, quote, photo_url, rating, is_active) VALUES
+WITH ranked_testimonials AS (
+    SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(author_name), MD5(quote)
+        ORDER BY id ASC
+    ) AS rn
+    FROM testimonials
+)
+DELETE FROM testimonials WHERE id IN (SELECT id FROM ranked_testimonials WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_testimonials_identity_unique
+    ON testimonials (LOWER(author_name), MD5(quote));
+
+WITH seeded_testimonials(author_name, role_or_title, quote, photo_url, rating, is_active) AS (
+    VALUES
 (
     'Siparo Ole Sankale',
     'Community Elder & Parent',
@@ -371,7 +443,15 @@ INSERT INTO testimonials (author_name, role_or_title, quote, photo_url, rating, 
     5,
     TRUE
 )
-ON CONFLICT DO NOTHING;
+)
+INSERT INTO testimonials (author_name, role_or_title, quote, photo_url, rating, is_active)
+SELECT seeded.author_name, seeded.role_or_title, seeded.quote, seeded.photo_url, seeded.rating, seeded.is_active
+FROM seeded_testimonials AS seeded
+WHERE NOT EXISTS (
+    SELECT 1 FROM testimonials existing
+    WHERE LOWER(existing.author_name) = LOWER(seeded.author_name)
+      AND MD5(existing.quote) = MD5(seeded.quote)
+);
 
 -- 10. WEBSITE SETTINGS
 INSERT INTO website_settings (setting_key, setting_value, category, description) VALUES
