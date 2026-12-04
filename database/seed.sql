@@ -226,50 +226,50 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_areas_title_unique
 WITH seeded_mission_areas(title, description, icon, image_url, display_order, is_active) AS (
     VALUES
 (
-    'Education & Scholastic Growth',
-    'Unlocking the potential of vulnerable children through bursaries, school supplies, learning infrastructure, and academic mentorship.',
-    'fa-graduation-cap',
-    '/images/education-2.jpeg',
+    'Church Empowerment Programs',
+    'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.',
+    'fa-church',
+    '/images/church-2.jpeg',
     1,
     TRUE
 ),
 (
-    'Environmental Stewardship & Climate Action',
-    'Restoring semi-arid biodiversity, planting indigenous trees, harvesting rain water, and championing renewable clean energy.',
-    'fa-seedling',
-    '/images/environment-4.jpeg',
+    'Gender Equality',
+    'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.',
+    'fa-people-arrows',
+    '/images/women-empowerment.jpeg',
     2,
     TRUE
 ),
 (
-    'Women Economic Self-Reliance',
-    'Equipping pastoralist women with financial literacy, value-added traditional craft exports, and cooperative micro-credit.',
-    'fa-female',
-    '/images/women-empowerment.jpeg',
+    'Persons With Special Needs Empowerment Programs',
+    'Advancing inclusion, dignity, mobility support, rehabilitation, and equal opportunities for persons with special needs.',
+    'fa-wheelchair',
+    '/images/pwsn-support.jpeg',
     3,
     TRUE
 ),
 (
-    'PWSN Dignity & Inclusion',
-    'Ensuring individuals with physical and developmental disabilities receive assistive mobility devices, therapy, and social inclusion.',
-    'fa-wheelchair',
-    '/images/pwsn-support.jpeg',
+    'Environmental Conservation and Climate Change Initiatives',
+    'Protecting natural ecosystems, restoring biodiversity, planting indigenous trees, and strengthening community climate resilience.',
+    'fa-seedling',
+    '/images/environment-4.jpeg',
     4,
     TRUE
 ),
 (
-    'Youth Empowerment & Digital Skills',
-    'Guiding the next generation through digital technology training, sports mentorship, vocational apprenticeships, and entrepreneurship.',
-    'fa-laptop-code',
-    '/images/youth-empowerment.jpeg',
+    'Education and Youth Empowerment Programs',
+    'Expanding access to education, scholarships, vocational skills, digital literacy, leadership, and youth opportunities.',
+    'fa-graduation-cap',
+    '/images/education-2.jpeg',
     5,
     TRUE
 ),
 (
-    'Faith, Peace & Cultural Heritage',
-    'Fostering peaceful coexistence, honoring noble cultural traditions, and mobilizing faith-based communities for collective service.',
-    'fa-church',
-    '/images/church-2.jpeg',
+    'Women Empowerment Programs',
+    'Supporting women through leadership, financial literacy, cooperative enterprise, skills development, and economic independence.',
+    'fa-female',
+    '/images/women-empowerment.jpeg',
     6,
     TRUE
 )
