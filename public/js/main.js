@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 10. Load Photo Gallery
   const galleryContainer = document.getElementById('gallery-items-container');
   if (galleryContainer) {
-    loadGallery(galleryContainer, 'all');
+    loadGallery(galleryContainer, 'all', 6);
   }
 
   // 11. Newsletter Subscription AJAX
@@ -496,7 +496,7 @@ async function loadEvents(container) {
 /**
  * Load Gallery with Filter Category
  */
-async function loadGallery(container, category = 'all') {
+async function loadGallery(container, category = 'all', skip = 0) {
   try {
     let url = '/api/gallery';
     if (category && category !== 'all') url += `?category=${category}`;
@@ -506,7 +506,7 @@ async function loadGallery(container, category = 'all') {
     if (!data.success || !data.data) return;
 
     container.innerHTML = '';
-    data.data.forEach(g => {
+    data.data.slice(skip).forEach(g => {
       const item = document.createElement('div');
       item.className = 'gallery-item';
       item.setAttribute('data-img', g.image_url);

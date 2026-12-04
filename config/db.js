@@ -91,15 +91,24 @@ async function query(sql, params = []) {
 
   // SQLite Fallback
   return new Promise((resolve, reject) => {
-    // Preserve parameter indexes so repeated $1 references bind to the same value.
-    let sqliteSql = sql.replace(/\$(\d+)/g, '?$1');
+    // Preserve parameter indexes and support repeated placeholders such as $1.
+    const orderedParams = [];
+    let sqliteSql = sql.replace(/\$(\d+)/g, (_, indexText) => {
+      const index = parseInt(indexText, 10);
+      if (!Object.prototype.hasOwnProperty.call(params, index - 1)) {
+        return '?';
+      }
+      orderedParams.push(params[index - 1]);
+      return '?';
+    });
+    const sqliteParams = orderedParams.length ? orderedParams : params;
     
     // Convert boolean literals or syntax if needed
     // e.g., CURRENT_TIMESTAMP is supported in both
     const isSelect = /^\s*(SELECT|PRAGMA)/i.test(sqliteSql);
 
     if (isSelect) {
-      sqliteDb.all(sqliteSql, params, (err, rows) => {
+      sqliteDb.all(sqliteSql, sqliteParams, (err, rows) => {
         if (err) {
           console.error('[DB SQLite Error]', err.message, '\nQuery:', sqliteSql);
           return reject(err);
@@ -107,10 +116,10 @@ async function query(sql, params = []) {
         resolve({ rows: rows || [], rowCount: (rows || []).length });
       });
     } else {
-      sqliteDb.all(sqliteSql, params, function (err, rows) {
+      sqliteDb.all(sqliteSql, sqliteParams, function (err, rows) {
         if (err) {
           // If query uses RETURNING and fails on old sqlite, fallback to run
-          sqliteDb.run(sqliteSql, params, function (runErr) {
+          sqliteDb.run(sqliteSql, sqliteParams, function (runErr) {
             if (runErr) {
               console.error('[DB SQLite Run Error]', runErr.message, '\nQuery:', sqliteSql);
               return reject(runErr);
