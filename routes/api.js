@@ -60,7 +60,5 @@ router.post('/forms/newsletter', formController.submitNewsletter);
 router.post('/donations/paystack-order', donationController.createDonationOrder);
 router.post('/donations/paystack-webhook', donationController.paystackWebhook);
 router.get('/donations/verify-payment', donationController.verifyPayment);
-// Retain the legacy webhook for pending or historical Pesapal donations.
-router.all('/donations/pesapal-ipn', donationController.pesapalIpn);
 
 module.exports = router;

@@ -236,11 +236,7 @@ function setupDashboardControls() {
 
     const verifyButton = target.closest('[data-verify-payment]');
     if (verifyButton) {
-      verifyPayment(
-        verifyButton.getAttribute('data-reference'),
-        verifyButton.getAttribute('data-order-tracking-id'),
-        verifyButton.getAttribute('data-merchant-reference')
-      );
+      verifyPayment(verifyButton.getAttribute('data-reference'));
       return;
     }
 
@@ -973,9 +969,9 @@ async function loadAdminDonations() {
         <td><strong>KES ${Number(d.amount).toLocaleString()}</strong></td>
         <td>${escapeHtml(d.project_title || 'General Fund')}</td>
         <td><span class="status-pill ${escapeHtml(String(d.payment_status || '').toLowerCase())}">${escapeHtml(d.payment_status || 'Unknown')}</span></td>
-        <td><small>${escapeHtml(d.payment_reference || d.pesapal_merchant_reference || 'N/A')}</small></td>
+        <td><small>${escapeHtml(d.payment_reference || 'N/A')}</small></td>
         <td>
-          <button class="btn btn-outline btn-sm" data-verify-payment data-reference="${escapeHtml(d.payment_reference || '')}" data-order-tracking-id="${escapeHtml(d.pesapal_order_tracking_id || '')}" data-merchant-reference="${escapeHtml(d.pesapal_merchant_reference || '')}" title="Verify transaction with the payment provider">
+          <button class="btn btn-outline btn-sm" data-verify-payment data-reference="${escapeHtml(d.payment_reference || '')}" ${d.payment_provider === 'paystack' ? '' : 'disabled'} title="${d.payment_provider === 'paystack' ? 'Verify with Paystack' : 'Historical transaction cannot be verified with Paystack'}">
             <i class="fas fa-sync-alt"></i> Verify
           </button>
         </td>
@@ -986,14 +982,10 @@ async function loadAdminDonations() {
   }
 }
 
-async function verifyPayment(reference, orderTrackingId, merchantReference) {
+async function verifyPayment(reference) {
   showToast('Checking live transaction status...', 'info');
   try {
-    const query = new URLSearchParams({
-      reference: reference || '',
-      orderTrackingId: orderTrackingId || '',
-      merchantReference: merchantReference || ''
-    });
+    const query = new URLSearchParams({ reference: reference || '' });
     const res = await fetch(`/api/donations/verify-payment?${query.toString()}`);
     const data = await readAdminResponse(res, 'Payment verification failed.');
     if (data.success && data.donation) {

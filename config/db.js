@@ -141,9 +141,29 @@ async function getOne(sql, params = []) {
   return result.rows && result.rows.length > 0 ? result.rows[0] : null;
 }
 
-async function ensurePaymentReferenceColumn() {
+async function migratePaymentColumns() {
   if (isPg && pgPool) {
     await query('ALTER TABLE donations ADD COLUMN IF NOT EXISTS payment_reference VARCHAR(150)');
+    await query("ALTER TABLE donations ADD COLUMN IF NOT EXISTS payment_provider VARCHAR(32) NOT NULL DEFAULT 'paystack'");
+    const columnResult = await query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_name = 'donations'
+        AND column_name IN ('pesapal_merchant_reference', 'pesapal_order_tracking_id')
+    `);
+    const legacyColumns = new Set(columnResult.rows.map(row => row.column_name));
+    const referenceParts = [];
+    if (legacyColumns.has('pesapal_merchant_reference')) referenceParts.push('pesapal_merchant_reference');
+    if (legacyColumns.has('pesapal_order_tracking_id')) referenceParts.push('pesapal_order_tracking_id');
+    if (referenceParts.length) {
+      await query(
+        `UPDATE donations
+         SET payment_reference = COALESCE(${referenceParts.join(', ')}), payment_provider = 'legacy'
+         WHERE payment_reference IS NULL AND COALESCE(${referenceParts.join(', ')}) IS NOT NULL`
+      );
+      await query('ALTER TABLE donations DROP COLUMN IF EXISTS pesapal_order_tracking_id');
+      await query('ALTER TABLE donations DROP COLUMN IF EXISTS pesapal_merchant_reference');
+    }
     await query('CREATE UNIQUE INDEX IF NOT EXISTS idx_donations_payment_reference ON donations(payment_reference)');
     return;
   }
@@ -156,8 +176,23 @@ async function ensurePaymentReferenceColumn() {
       });
     });
 
-    if (!columns.some(column => column.name === 'payment_reference')) {
+    const columnNames = new Set(columns.map(column => column.name));
+    if (!columnNames.has('payment_reference')) {
       await query('ALTER TABLE donations ADD COLUMN payment_reference TEXT');
+    }
+    if (!columnNames.has('payment_provider')) {
+      await query("ALTER TABLE donations ADD COLUMN payment_provider TEXT NOT NULL DEFAULT 'paystack'");
+    }
+
+    const legacyColumns = ['pesapal_merchant_reference', 'pesapal_order_tracking_id']
+      .filter(column => columnNames.has(column));
+    if (legacyColumns.length) {
+      const legacyReference = `COALESCE(${legacyColumns.join(', ')})`;
+      await query(
+        `UPDATE donations
+         SET payment_reference = ${legacyReference}, payment_provider = 'legacy'
+         WHERE payment_reference IS NULL AND ${legacyReference} IS NOT NULL`
+      );
     }
     await query('CREATE UNIQUE INDEX IF NOT EXISTS idx_donations_payment_reference ON donations(payment_reference)');
   }
@@ -206,7 +241,7 @@ async function initDatabase() {
       console.error('[DB] PostgreSQL initialization error:', err.message);
       throw err;
     }
-    await ensurePaymentReferenceColumn();
+    await migratePaymentColumns();
     return;
   }
 
@@ -323,9 +358,8 @@ async function initDatabase() {
                   currency TEXT DEFAULT 'KES',
                   message TEXT,
                   project_id INTEGER,
-                  pesapal_order_tracking_id TEXT,
-                  pesapal_merchant_reference TEXT UNIQUE,
                   payment_reference TEXT,
+                  payment_provider TEXT NOT NULL DEFAULT 'paystack',
                   payment_status TEXT DEFAULT 'PENDING',
                   payment_method TEXT,
                   receipt_number TEXT,
@@ -482,7 +516,7 @@ async function initDatabase() {
                 console.log('[DB] Local schema created. Seeding initial data...');
                 // Load seed script
                 try {
-                  await ensurePaymentReferenceColumn();
+                  await migratePaymentColumns();
                   const seedScript = require('./seedRunner');
                   await seedScript.runLocalSeed(query);
                   console.log('[DB] Local seed data populated.');
@@ -493,7 +527,7 @@ async function initDatabase() {
                 }
               });
             } else {
-              ensurePaymentReferenceColumn().then(resolve).catch(reject);
+              migratePaymentColumns().then(resolve).catch(reject);
             }
           });
         } catch (err) {

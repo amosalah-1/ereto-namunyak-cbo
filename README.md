@@ -184,8 +184,8 @@ and verifies transaction status, amount, reference, and currency through the
 Paystack API before marking donations complete. Keep the secret key server-side
 and never commit it.
 
-Existing Pesapal donation records and their legacy IPN endpoint remain available
-for pending or historical transactions; all new checkout sessions are Paystack.
+Previous-provider transaction references are retained as legacy records and
+cannot be re-verified through Paystack; all new checkout sessions use Paystack.
 
 ---
 

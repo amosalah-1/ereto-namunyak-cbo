@@ -134,8 +134,6 @@
     document.addEventListener('DOMContentLoaded', () => {
       const urlParams = new URLSearchParams(window.location.search);
       const reference = urlParams.get('reference') || urlParams.get('trxref');
-      const trackingId = urlParams.get('OrderTrackingId') || urlParams.get('orderTrackingId');
-      const merchantRef = urlParams.get('OrderMerchantReference') || urlParams.get('merchantReference');
 
       const verifyingState = document.getElementById('verifying-state');
       const successState = document.getElementById('success-state');
@@ -143,18 +141,14 @@
       const failedState = document.getElementById('failed-state');
 
       async function verifyPaymentStatus() {
-        if (!reference && !trackingId && !merchantRef) {
+        if (!reference) {
           verifyingState.style.display = 'none';
           failedState.style.display = 'block';
           return;
         }
 
         try {
-          const query = new URLSearchParams({
-            reference: reference || '',
-            orderTrackingId: trackingId || '',
-            merchantReference: merchantRef || ''
-          });
+          const query = new URLSearchParams({ reference });
           const res = await fetch(`/api/donations/verify-payment?${query}`);
           const data = await res.json();
 
@@ -163,11 +157,11 @@
           if (data.success && data.donation) {
             const d = data.donation;
             if (d.payment_status === 'COMPLETED') {
-              document.getElementById('receipt-number').innerText = d.receipt_number || d.payment_reference || d.pesapal_merchant_reference;
+              document.getElementById('receipt-number').innerText = d.receipt_number || d.payment_reference;
               document.getElementById('receipt-donor-name').innerText = d.donor_name;
               document.getElementById('receipt-amount').innerText = `${d.currency || 'KES'} ${Number(d.amount).toLocaleString()}`;
               document.getElementById('receipt-project').innerText = d.project_title || 'General Community Fund';
-              document.getElementById('receipt-ref').innerText = d.payment_reference || d.pesapal_merchant_reference;
+              document.getElementById('receipt-ref').innerText = d.payment_reference;
               successState.style.display = 'block';
             } else if (d.payment_status === 'FAILED') {
               failedState.style.display = 'block';
