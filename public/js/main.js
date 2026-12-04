@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 10. Load Photo Gallery
   const galleryContainer = document.getElementById('gallery-items-container');
   if (galleryContainer) {
-    loadGallery(galleryContainer, 'all', 6);
+    loadGallery(galleryContainer, 'all');
   }
 
   // 11. Newsletter Subscription AJAX
@@ -293,13 +293,18 @@ async function loadProjects(container, category = 'all', search = '') {
  * Load Mission Pillars
  */
 async function loadMissionPillars(container) {
-  try {
-    const res = await fetch('/api/mission');
-    const data = await res.json();
-    if (!data.success || !data.data) return;
+  const fallbackPillars = [
+    ['Church Empowerment Programs', 'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.', 'fa-church'],
+    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-scale-balanced'],
+    ['Persons With Special Needs Empowerment Programs', 'Advancing inclusion, dignity, mobility support, rehabilitation, and equal opportunities for persons with special needs.', 'fa-wheelchair'],
+    ['Environmental Conservation and Climate Change Initiatives', 'Protecting natural ecosystems, restoring biodiversity, planting indigenous trees, and strengthening community climate resilience.', 'fa-seedling'],
+    ['Education and Youth Empowerment Programs', 'Expanding access to education, scholarships, vocational skills, digital literacy, leadership, and youth opportunities.', 'fa-graduation-cap'],
+    ['Women Empowerment Programs', 'Supporting women through leadership, financial literacy, cooperative enterprise, skills development, and economic independence.', 'fa-female']
+  ].map(([title, description, icon]) => ({ title, description, icon }));
 
+  const renderPillars = (pillars) => {
     container.innerHTML = '';
-    data.data.forEach(m => {
+    pillars.slice(0, 6).forEach(m => {
       const card = document.createElement('div');
       card.className = 'pillar-card';
       card.innerHTML = `
@@ -311,8 +316,23 @@ async function loadMissionPillars(container) {
       `;
       container.appendChild(card);
     });
+  };
+
+  try {
+    const res = await fetch('/api/mission');
+    if (!res.ok) {
+      renderPillars(fallbackPillars);
+      return;
+    }
+    const data = await res.json();
+    if (!data.success || !Array.isArray(data.data) || data.data.length === 0) {
+      renderPillars(fallbackPillars);
+      return;
+    }
+    renderPillars(data.data);
   } catch (err) {
     console.error('Mission load error', err);
+    renderPillars(fallbackPillars);
   }
 }
 

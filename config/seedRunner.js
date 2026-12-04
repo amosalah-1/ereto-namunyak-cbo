@@ -239,7 +239,7 @@ async function runLocalSeed(query) {
   // 5. Mission Areas
   const missionAreas = [
     ['Church Empowerment Programs', 'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.', 'fa-church', '/images/church-2.jpeg', 1],
-    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-people-arrows', '/images/women-empowerment.jpeg', 2],
+    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-scale-balanced', '/images/women-empowerment.jpeg', 2],
     ['Persons With Special Needs Empowerment Programs', 'Advancing inclusion, dignity, mobility support, rehabilitation, and equal opportunities for persons with special needs.', 'fa-wheelchair', '/images/pwsn-support.jpeg', 3],
     ['Environmental Conservation and Climate Change Initiatives', 'Protecting natural ecosystems, restoring biodiversity, planting indigenous trees, and strengthening community climate resilience.', 'fa-seedling', '/images/environment-4.jpeg', 4],
     ['Education and Youth Empowerment Programs', 'Expanding access to education, scholarships, vocational skills, digital literacy, leadership, and youth opportunities.', 'fa-graduation-cap', '/images/education-2.jpeg', 5],
@@ -261,28 +261,24 @@ async function runLocalSeed(query) {
 
   // 6. Gallery
   const galleryItems = [
-    ['Tree Planting Drive at Olturoto', 'Environment', '/images/environment-conservation.jpeg', 'Volunteers planting indigenous acacia and cedar seedlings during the rains.', 1],
-    ['School Desk & Stationery Handover', 'Education', '/images/education-1.jpeg', 'Delivering desks and textbooks to eager primary school learners.', 1],
-    ['Pastoralist Women Artisan Collective', 'Empowerment', '/images/women-empowerment.jpeg', 'Traditional beadwork workshop showcasing intricate Maasai necklaces.', 1],
-    ['Wheelchair Distribution Day', 'Special Needs', '/images/pwsn-support.jpeg', 'Providing new mobility wheelchairs to beneficiaries in rural outposts.', 1],
-    ['Youth Tech Training Workshop', 'Youth', '/images/youth-empowerment.jpeg', 'Youth engaged in computer literacy and digital marketing training.', 1],
-    ['Community Fellowship & Thanksgiving', 'Church', '/images/church-1.jpeg', 'Elders and community members gathering for peace prayer and fellowship.', 1],
-    ['Classroom Learning Sessions', 'Education', '/images/education-3.jpeg', 'Young students participating attentively in their newly renovated classroom.', 1],
-    ['Community Conservation Briefing', 'Environment', '/images/environment-3.jpeg', 'Field officers demonstrating sustainable soil and moisture conservation techniques.', 1],
-    ['Inter-Generational Dialogue', 'Church', '/images/church-3.jpeg', 'Youth and community elders discussing community peace and stewardship.', 1]
+    ['Environmental Conservation and Climate Change Initiatives', 'Environment', '/images/environment-conservation.jpeg', 'Volunteers planting indigenous acacia and cedar seedlings during the rains.', 1],
+    ['Education and Youth Empowerment Programs', 'Education', '/images/education-1.jpeg', 'Delivering desks and textbooks to eager primary school learners.', 1],
+    ['Women Empowerment Programs', 'Empowerment', '/images/women-empowerment.jpeg', 'Traditional beadwork workshop showcasing intricate Maasai necklaces.', 1],
+    ['Persons With Special Needs Empowerment Programs', 'Special Needs', '/images/pwsn-support.jpeg', 'Providing new mobility wheelchairs to beneficiaries in rural outposts.', 1],
+    ['Gender Equality Programs', 'Equality', '/images/education-3.jpeg', 'Promoting equal opportunities and rights for all genders.', 1],
+    ['Church Empowerment Programs', 'Church', '/images/church-1.jpeg', 'Elders and community members gathering for peace prayer and fellowship.', 1]
   ];
 
   for (const g of galleryItems) {
-    try {
+    const existing = await query('SELECT id FROM gallery WHERE image_url = $1 ORDER BY id ASC', [g[2]]);
+    if (existing.rows.length > 0) {
+      await query('UPDATE gallery SET title = $1 WHERE id = $2', [g[0], existing.rows[0].id]);
+    } else {
       await query(`
         INSERT INTO gallery (title, category, image_url, description, is_featured)
-        SELECT $1, $2, $3, $4, $5
-        WHERE NOT EXISTS (
-          SELECT 1 FROM gallery
-          WHERE LOWER(title) = LOWER($1) AND image_url = $3
-        )
+        VALUES ($1, $2, $3, $4, $5)
       `, g);
-    } catch (_) {}
+    }
   }
 
   // 7. News & Articles
@@ -468,7 +464,7 @@ async function runLocalSeed(query) {
 async function syncMissionAreas(query) {
   const missionAreas = [
     ['Church Empowerment Programs', 'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.', 'fa-church', '/images/church-2.jpeg', 1],
-    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-people-arrows', '/images/women-empowerment.jpeg', 2],
+    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-scale-balanced', '/images/women-empowerment.jpeg', 2],
     ['Persons With Special Needs Empowerment Programs', 'Advancing inclusion, dignity, mobility support, rehabilitation, and equal opportunities for persons with special needs.', 'fa-wheelchair', '/images/pwsn-support.jpeg', 3],
     ['Environmental Conservation and Climate Change Initiatives', 'Protecting natural ecosystems, restoring biodiversity, planting indigenous trees, and strengthening community climate resilience.', 'fa-seedling', '/images/environment-4.jpeg', 4],
     ['Education and Youth Empowerment Programs', 'Expanding access to education, scholarships, vocational skills, digital literacy, leadership, and youth opportunities.', 'fa-graduation-cap', '/images/education-2.jpeg', 5],

@@ -238,7 +238,7 @@ WITH seeded_mission_areas(title, description, icon, image_url, display_order, is
 (
     'Gender Equality',
     'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.',
-    'fa-people-arrows',
+    'fa-scale-balanced',
     '/images/women-empowerment.jpeg',
     2,
     TRUE
@@ -296,15 +296,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_gallery_identity_unique
 
 WITH seeded_gallery(title, category, image_url, description, is_featured) AS (
     VALUES
-('Tree Planting Drive at Olturoto', 'Environment', '/images/environment-conservation.jpeg', 'Volunteers planting indigenous acacia and cedar seedlings during the rains.', TRUE),
-('School Desk & Stationery Handover', 'Education', '/images/education-1.jpeg', 'Delivering desks and textbooks to eager primary school learners.', TRUE),
-('Pastoralist Women Artisan Collective', 'Empowerment', '/images/women-empowerment.jpeg', 'Traditional beadwork workshop showcasing intricate Maasai necklaces.', TRUE),
-('Wheelchair Distribution Day', 'Special Needs', '/images/pwsn-support.jpeg', 'Providing new mobility wheelchairs to beneficiaries in rural outposts.', TRUE),
-('Youth Tech Training Workshop', 'Youth', '/images/youth-empowerment.jpeg', 'Youth engaged in computer literacy and digital marketing training.', TRUE),
-('Community Fellowship & Thanksgiving', 'Church', '/images/church-1.jpeg', 'Elders and community members gathering for peace prayer and fellowship.', TRUE),
-('Classroom Learning Sessions', 'Education', '/images/education-3.jpeg', 'Young students participating attentively in their newly renovated classroom.', TRUE),
-('Community Conservation Briefing', 'Environment', '/images/environment-3.jpeg', 'Field officers demonstrating sustainable soil and moisture conservation techniques.', TRUE),
-('Inter-Generational Dialogue', 'Church', '/images/church-3.jpeg', 'Youth and community elders discussing community peace and stewardship.', TRUE)
+('Environmental Conservation and Climate Change Initiatives', 'Environment', '/images/environment-conservation.jpeg', 'Volunteers planting indigenous acacia and cedar seedlings during the rains.', TRUE),
+('Education and Youth Empowerment Programs', 'Education', '/images/education-1.jpeg', 'Delivering desks and textbooks to eager primary school learners.', TRUE),
+('Women Empowerment Programs', 'Empowerment', '/images/women-empowerment.jpeg', 'Traditional beadwork workshop showcasing intricate Maasai necklaces.', TRUE),
+('Persons With Special Needs Empowerment Programs', 'Special Needs', '/images/pwsn-support.jpeg', 'Providing new mobility wheelchairs to beneficiaries in rural outposts.', TRUE),
+('Gender Equality Programs', 'Equality', '/images/education-3.jpeg', 'Promoting equal opportunities and rights for all genders.', TRUE),
+('Church Empowerment Programs', 'Church', '/images/church-1.jpeg', 'Elders and community members gathering for peace prayer and fellowship.', TRUE)
 )
 INSERT INTO gallery (title, category, image_url, description, is_featured)
 SELECT seeded.title, seeded.category, seeded.image_url, seeded.description, seeded.is_featured
