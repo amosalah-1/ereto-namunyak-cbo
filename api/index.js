@@ -10,6 +10,15 @@ function findConfigProblems() {
 
   if (!/^postgres(ql)?:\/\//.test(dbUrl)) {
     problems.push('DATABASE_URL is missing or is not a postgres:// connection string');
+  } else {
+    try {
+      const parsedDbUrl = new URL(dbUrl);
+      if (parsedDbUrl.hostname.toLowerCase().endsWith('.pooler.supabase.com') && parsedDbUrl.port === '5432') {
+        problems.push('DATABASE_URL uses the Supabase session pooler on port 5432; Vercel functions should use the transaction pooler on port 6543');
+      }
+    } catch {
+      problems.push('DATABASE_URL is not a valid PostgreSQL connection URL');
+    }
   }
   if (secret.length < 32) {
     problems.push('SESSION_SECRET is missing or shorter than 32 characters');
