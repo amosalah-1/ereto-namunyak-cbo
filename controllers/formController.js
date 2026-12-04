@@ -107,12 +107,17 @@ async function submitContact(req, res) {
       return res.status(400).json({ success: false, message: 'Name, email address, and message are required.' });
     }
 
+    const cleanEmail = email.toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+    }
+
     await db.query(
       `INSERT INTO contact_messages (name, email, phone, subject, message, is_read)
-       VALUES ($1, $2, $3, $4, $5, 0)`,
+       VALUES ($1, $2, $3, $4, $5, false)`,
       [
         name.trim(),
-        email.toLowerCase().trim(),
+        cleanEmail,
         phone ? phone.trim() : null,
         subject ? subject.trim() : 'General Inquiry',
         message.trim()
