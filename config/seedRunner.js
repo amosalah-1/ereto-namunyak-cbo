@@ -246,6 +246,7 @@ async function runLocalSeed(query) {
     ['Women Empowerment Programs', 'Supporting women through leadership, financial literacy, cooperative enterprise, skills development, and economic independence.', 'fa-female', '/images/women-empowerment.jpeg', 6]
   ];
 
+  await query('DELETE FROM mission_areas');
   for (const m of missionAreas) {
     try {
       await query(`
@@ -464,4 +465,23 @@ async function runLocalSeed(query) {
   }
 }
 
-module.exports = { runLocalSeed };
+async function syncMissionAreas(query) {
+  const missionAreas = [
+    ['Church Empowerment Programs', 'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.', 'fa-church', '/images/church-2.jpeg', 1],
+    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-people-arrows', '/images/women-empowerment.jpeg', 2],
+    ['Persons With Special Needs Empowerment Programs', 'Advancing inclusion, dignity, mobility support, rehabilitation, and equal opportunities for persons with special needs.', 'fa-wheelchair', '/images/pwsn-support.jpeg', 3],
+    ['Environmental Conservation and Climate Change Initiatives', 'Protecting natural ecosystems, restoring biodiversity, planting indigenous trees, and strengthening community climate resilience.', 'fa-seedling', '/images/environment-4.jpeg', 4],
+    ['Education and Youth Empowerment Programs', 'Expanding access to education, scholarships, vocational skills, digital literacy, leadership, and youth opportunities.', 'fa-graduation-cap', '/images/education-2.jpeg', 5],
+    ['Women Empowerment Programs', 'Supporting women through leadership, financial literacy, cooperative enterprise, skills development, and economic independence.', 'fa-female', '/images/women-empowerment.jpeg', 6]
+  ];
+
+  await query('DELETE FROM mission_areas');
+  for (const mission of missionAreas) {
+    await query(`
+      INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active)
+      VALUES ($1, $2, $3, $4, $5, TRUE)
+    `, mission);
+  }
+}
+
+module.exports = { runLocalSeed, syncMissionAreas };

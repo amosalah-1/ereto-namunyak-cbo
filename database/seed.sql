@@ -223,6 +223,8 @@ WHERE id IN (SELECT id FROM ranked_mission_areas WHERE rn > 1);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_areas_title_unique
     ON mission_areas (LOWER(title));
 
+DELETE FROM mission_areas;
+
 WITH seeded_mission_areas(title, description, icon, image_url, display_order, is_active) AS (
     VALUES
 (

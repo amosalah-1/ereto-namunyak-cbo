@@ -242,6 +242,8 @@ async function initDatabase() {
       throw err;
     }
     await migratePaymentColumns();
+    const seedScript = require('./seedRunner');
+    await seedScript.syncMissionAreas(query);
     return;
   }
 
@@ -527,7 +529,13 @@ async function initDatabase() {
                 }
               });
             } else {
-              migratePaymentColumns().then(resolve).catch(reject);
+              migratePaymentColumns()
+                .then(async () => {
+                  const seedScript = require('./seedRunner');
+                  await seedScript.syncMissionAreas(query);
+                  resolve();
+                })
+                .catch(reject);
             }
           });
         } catch (err) {
