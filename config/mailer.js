@@ -196,8 +196,66 @@ async function sendApplicationConfirmation({ type, fullName, email }) {
   }
 }
 
+function escapeEmailHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+/**
+ * Send an administrator's reply to a contact inquiry from the official mailbox.
+ */
+async function sendContactReply({ recipientName, recipientEmail, subject, originalMessage, reply }) {
+  if (!process.env.SMTP_HOST?.trim() || !process.env.SMTP_USER?.trim() || !process.env.SMTP_PASS?.trim()) {
+    const error = new Error('SMTP is not configured.');
+    error.code = 'SMTP_NOT_CONFIGURED';
+    throw error;
+  }
+
+  const to = String(recipientEmail || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    const error = new Error('Contact message has an invalid recipient email.');
+    error.code = 'INVALID_RECIPIENT_EMAIL';
+    throw error;
+  }
+
+  const from = process.env.SMTP_FROM?.trim() || '"Ereto Namunyak CBO" <info@eretonamunyak.org>';
+  const safeSubject = String(subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || 'Your inquiry';
+  const safeName = escapeEmailHtml(recipientName || 'there');
+  const safeReply = escapeEmailHtml(reply).replace(/\r\n|\r|\n/g, '<br>');
+  const safeOriginalMessage = escapeEmailHtml(originalMessage || '').replace(/\r\n|\r|\n/g, '<br>');
+  const mail = getTransporter();
+
+  return mail.sendMail({
+    from,
+    replyTo: from,
+    to,
+    subject: `Re: ${safeSubject} | Ereto Namunyak CBO`,
+    text: `Dear ${recipientName || 'there'},\n\n${reply}\n\nKind regards,\nEreto Namunyak CBO Secretariat\n\nOriginal inquiry:\n${originalMessage || ''}`,
+    html: `
+      <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif; color: #2d3748; line-height: 1.6; border: 1px solid #e1e7e4; border-radius: 8px; overflow: hidden;">
+        ${BRAND_HEADER}
+        <div style="padding: 30px;">
+          <p>Dear <strong>${safeName}</strong>,</p>
+          <div>${safeReply}</div>
+          <p style="margin-top: 24px;">Kind regards,<br><strong>Ereto Namunyak CBO Secretariat</strong></p>
+          <hr style="border: 0; border-top: 1px solid #e1e7e4; margin: 24px 0;">
+          <p style="font-size: 13px; color: #666;"><strong>Your original inquiry:</strong></p>
+          <div style="font-size: 13px; color: #666;">${safeOriginalMessage}</div>
+        </div>
+        ${BRAND_FOOTER}
+      </div>
+    `
+  });
+}
+
 module.exports = {
   sendDonationReceipt,
   sendPasswordResetEmail,
-  sendApplicationConfirmation
+  sendApplicationConfirmation,
+  sendContactReply
 };

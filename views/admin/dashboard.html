@@ -62,6 +62,7 @@
         </a>
         <a href="#" class="sidebar-link" data-tab="tab-messages">
           <i class="fas fa-envelope"></i> <span>Messages</span>
+          <span id="admin-unread-messages-badge" class="admin-nav-badge" aria-label="Unread messages" hidden></span>
         </a>
 
         <div class="nav-section-title">System & Security</div>
@@ -454,6 +455,7 @@
                     <th>Email & Phone</th>
                     <th>Subject</th>
                     <th>Message</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -1027,6 +1029,35 @@
         <div class="admin-modal-footer">
           <button type="button" class="btn btn-outline admin-modal-close">Cancel</button>
           <button type="submit" class="btn btn-primary">Create Admin Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contact Message Reply Modal -->
+  <div id="message-reply-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="message-reply-title">
+    <div class="admin-modal-card">
+      <div class="admin-modal-header">
+        <h3 id="message-reply-title">Reply to Contact Message</h3>
+        <button type="button" class="admin-modal-close" aria-label="Close reply form" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+      </div>
+      <form id="message-reply-form">
+        <div class="admin-modal-body">
+          <input type="hidden" id="message-reply-id">
+          <p id="message-reply-recipient" style="margin-top:0;"></p>
+          <div style="padding:14px; margin-bottom:18px; border-left:3px solid var(--admin-primary); background:#F8FAF9; white-space:pre-wrap; overflow-wrap:anywhere;">
+            <strong>Original message</strong>
+            <div id="message-reply-original" style="margin-top:8px;"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="message-reply-text">Your reply *</label>
+            <textarea id="message-reply-text" class="form-control" rows="7" maxlength="5000" required></textarea>
+            <small class="form-help">This reply will be sent from the organization's configured official email address.</small>
+          </div>
+        </div>
+        <div class="admin-modal-footer">
+          <button type="button" class="btn btn-outline admin-modal-close">Cancel</button>
+          <button type="submit" id="message-reply-submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Send Reply</button>
         </div>
       </form>
     </div>

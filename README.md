@@ -223,7 +223,7 @@ The site and Express API deploy together to Vercel: public files are served as s
    - `SESSION_SECRET` — a random secret with at least 32 characters.
    - `APP_URL` — the deployed HTTPS domain, for example `https://your-project.vercel.app`.
    - `PAYSTACK_SECRET_KEY`, `PAYSTACK_CURRENCY=KES`, and `PAYSTACK_CALLBACK_URL`. Set the Paystack webhook URL to `https://yourdomain.org/api/donations/paystack-webhook`.
-   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email notifications are required.
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` for outgoing email. Set `SMTP_FROM` to the organization's verified official mailbox; these settings are required to reply to contact messages from the admin Messages tab.
 5. In Vercel, use the repository root as the project root, leave the Framework Preset as **Other**, and deploy. If a required variable is missing, the function now returns a JSON message naming it instead of crashing. No custom build or start command is needed; `vercel.json` routes requests to the Express function and includes the app's static/data files.
 6. Create the first administrator once by running `npm run seed:admin` in a trusted local environment configured with the same production `DATABASE_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, and optional `INITIAL_ADMIN_NAME`. Do not put these credentials in frontend code or commit them.
 7. Verify the homepage, `/admin/login`, public APIs, admin login/session, Paystack callback, and Paystack webhook after deployment.

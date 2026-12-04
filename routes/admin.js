@@ -109,6 +109,7 @@ router.delete('/volunteers/:id', requireRole('super_admin'), formController.dele
 // -------------------------------------------------------------
 router.get('/messages', formController.getMessages);
 router.put('/messages/:id/read', formController.markMessageRead);
+router.post('/messages/:id/reply', requireRole('super_admin', 'content_admin', 'editor'), formController.replyToMessage);
 router.delete('/messages/:id', requireRole('super_admin'), formController.deleteMessage);
 router.get('/subscribers', formController.getSubscribers);
 

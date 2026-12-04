@@ -4,6 +4,7 @@
  */
 
 let currentAdminUser = null;
+let adminMessagesById = new Map();
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -94,6 +95,12 @@ async function initAdminSession() {
       document.getElementById('logged-admin-role').innerText = formatRoleName(currentAdminUser.role);
 
       restrictDashboardByRole(currentAdminUser.role);
+      if (['super_admin', 'content_admin', 'editor'].includes(currentAdminUser.role)) {
+        loadAdminMessages();
+        window.setInterval(() => {
+          if (!document.hidden) loadAdminMessages();
+        }, 60000);
+      }
       return true;
     } else {
       window.location.href = '/admin/login';
@@ -215,7 +222,8 @@ function setupDashboardControls() {
     'news-form': saveNewsForm,
     'event-form': saveEventForm,
     'gallery-form': saveGalleryForm,
-    'user-form': saveUserForm
+    'user-form': saveUserForm,
+    'message-reply-form': sendContactReply
   };
 
   Object.entries(forms).forEach(([formId, handler]) => {
@@ -281,6 +289,7 @@ function setupDashboardControls() {
       case 'volunteer-status': updateVolunteerStatus(id, button.dataset.status); break;
       case 'delete-volunteer': deleteVolunteerRecord(id); break;
       case 'mark-message-read': markMsgRead(id); break;
+      case 'reply-message': openMessageReply(id); break;
       case 'delete-message': deleteContactMsg(id); break;
       case 'toggle-user-status': toggleUserStatus(id); break;
     }
@@ -1127,15 +1136,24 @@ async function loadAdminMessages() {
     const data = await readAdminResponse(res);
     if (!data.success) return;
 
+    adminMessagesById = new Map(data.data.map(message => [String(message.id), message]));
+    const unreadCount = data.data.filter(message => !isAdminMessageRead(message.is_read)).length;
+    const unreadBadge = document.getElementById('admin-unread-messages-badge');
+    if (unreadBadge) {
+      unreadBadge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+      unreadBadge.hidden = unreadCount === 0;
+    }
+
     tbody.innerHTML = data.data.map(msg => `
-      <tr style="${!msg.is_read ? 'background: #F0FDF4; font-weight: 600;' : ''}">
+      <tr style="${!isAdminMessageRead(msg.is_read) ? 'background: #F0FDF4; font-weight: 600;' : ''}">
         <td><strong>${escapeHtml(msg.name)}</strong></td>
         <td>${escapeHtml(msg.email)}<br><small>${escapeHtml(msg.phone || '')}</small></td>
         <td>${escapeHtml(msg.subject || 'Inquiry')}</td>
         <td style="max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(msg.message)}</td>
+        <td>${msg.replied_at ? 'Replied' : isAdminMessageRead(msg.is_read) ? 'Read' : 'Unread'}</td>
         <td>
           <div style="display:flex; gap:6px;">
-            <a href="mailto:${escapeHtml(msg.email)}?subject=RE%3A%20${encodeURIComponent(msg.subject || 'Ereto Namunyak Inquiry')}" class="btn btn-outline btn-sm" title="Reply via Email"><i class="fas fa-reply"></i></a>
+            <button type="button" class="btn btn-outline btn-sm" data-action="reply-message" data-id="${Number(msg.id)}" title="Reply from the organization email"><i class="fas fa-reply"></i> Reply</button>
             <button class="btn btn-outline btn-sm" data-action="mark-message-read" data-id="${Number(msg.id)}" title="Mark Read"><i class="fas fa-envelope-open"></i></button>
             ${currentAdminUser?.role === 'super_admin' ? `<button class="btn-action delete" data-action="delete-message" data-id="${Number(msg.id)}"><i class="fas fa-trash-alt"></i></button>` : ''}
           </div>
@@ -1144,6 +1162,61 @@ async function loadAdminMessages() {
     `).join('');
   } catch (err) {
     console.error(err);
+    showToast(err.message || 'Failed to load contact messages.', 'error');
+  }
+}
+
+function isAdminMessageRead(value) {
+  return value === true || value === 1 || ['1', 'true', 't'].includes(String(value).toLowerCase());
+}
+
+function openMessageReply(id) {
+  const message = adminMessagesById.get(String(id));
+  if (!message) {
+    showToast('Contact message not found. Refresh the messages list and try again.', 'error');
+    return;
+  }
+
+  document.getElementById('message-reply-id').value = String(message.id);
+  document.getElementById('message-reply-recipient').textContent =
+    `${message.name} <${message.email}>${message.subject ? ` — ${message.subject}` : ''}`;
+  document.getElementById('message-reply-original').textContent = message.message;
+  document.getElementById('message-reply-text').value = '';
+  document.getElementById('message-reply-modal').classList.add('open');
+  document.getElementById('message-reply-text').focus();
+}
+
+async function sendContactReply(event) {
+  event.preventDefault();
+  const messageId = document.getElementById('message-reply-id').value;
+  const replyInput = document.getElementById('message-reply-text');
+  const submitButton = document.getElementById('message-reply-submit');
+  const reply = replyInput.value.trim();
+  if (!reply) {
+    showToast('Write a reply before sending.', 'warning');
+    replyInput.focus();
+    return;
+  }
+
+  const originalButtonText = submitButton.innerHTML;
+  submitButton.disabled = true;
+  submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+  try {
+    const res = await fetch(`/api/admin/messages/${encodeURIComponent(messageId)}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reply })
+    });
+    const data = await readAdminResponse(res, 'Could not send the reply.');
+    showToast(data.message || 'Reply sent.', 'success');
+    document.getElementById('message-reply-modal').classList.remove('open');
+    document.getElementById('message-reply-form').reset();
+    await loadAdminMessages();
+  } catch (err) {
+    showToast(err.message || 'Could not send the reply.', 'error');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.innerHTML = originalButtonText;
   }
 }
 

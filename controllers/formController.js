@@ -284,6 +284,78 @@ async function markMessageRead(req, res) {
 }
 
 /**
+ * Admin: Reply to a contact message through the organization's email
+ */
+async function replyToMessage(req, res) {
+  const messageId = Number(req.params.id);
+  const reply = typeof req.body?.reply === 'string' ? req.body.reply.trim() : '';
+
+  if (!Number.isSafeInteger(messageId) || messageId < 1) {
+    return res.status(400).json({ success: false, message: 'Invalid message ID.' });
+  }
+  if (!reply || reply.length > 5000) {
+    return res.status(400).json({ success: false, message: 'Reply is required and must be 5,000 characters or fewer.' });
+  }
+
+  try {
+    const result = await db.query(
+      'SELECT id, name, email, subject, message FROM contact_messages WHERE id = $1',
+      [messageId]
+    );
+    const contactMessage = result.rows[0];
+    if (!contactMessage) {
+      return res.status(404).json({ success: false, message: 'Contact message not found.' });
+    }
+
+    try {
+      await mailer.sendContactReply({
+        recipientName: contactMessage.name,
+        recipientEmail: contactMessage.email,
+        subject: contactMessage.subject,
+        originalMessage: contactMessage.message,
+        reply
+      });
+    } catch (err) {
+      if (err.code === 'SMTP_NOT_CONFIGURED') {
+        return res.status(503).json({
+          success: false,
+          message: 'Reply email is not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM to the organization\'s verified email account.'
+        });
+      }
+      if (err.code === 'INVALID_RECIPIENT_EMAIL') {
+        return res.status(422).json({
+          success: false,
+          message: 'This contact message does not have a valid recipient email address.'
+        });
+      }
+      console.error('[Contact Reply Email Error]', err.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Could not send the reply email. Check the SMTP settings and try again.'
+      });
+    }
+
+    try {
+      await db.query(
+        'UPDATE contact_messages SET replied_at = CURRENT_TIMESTAMP, is_read = true WHERE id = $1',
+        [messageId]
+      );
+    } catch (err) {
+      console.error('[Contact Reply Status Error]', err.message);
+      return res.status(500).json({
+        success: false,
+        message: 'The email was sent, but its reply status could not be saved. Refresh the messages list.'
+      });
+    }
+
+    return res.json({ success: true, message: 'Reply sent from the organization email.' });
+  } catch (err) {
+    console.error('[Contact Reply Error]', err.message);
+    return res.status(500).json({ success: false, message: 'Could not process the reply.' });
+  }
+}
+
+/**
  * Admin: Delete Message
  */
 async function deleteMessage(req, res) {
@@ -320,6 +392,7 @@ module.exports = {
   deleteVolunteer,
   getMessages,
   markMessageRead,
+  replyToMessage,
   deleteMessage,
   getSubscribers
 };
