@@ -115,7 +115,9 @@ INSERT INTO projects (title, slug, short_description, full_description, category
 ON CONFLICT (slug) DO NOTHING;
 
 -- 4. TEAM MEMBERS
-INSERT INTO team_members (name, role, department, bio, photo_url, email, phone, display_order, is_active) VALUES
+INSERT INTO team_members (name, role, department, bio, photo_url, email, phone, display_order, is_active)
+SELECT name, role, department, bio, photo_url, email, phone, display_order, is_active
+FROM (VALUES
 (
     'Peter Shuel',
     'Founder & Executive Patron',
@@ -204,7 +206,12 @@ INSERT INTO team_members (name, role, department, bio, photo_url, email, phone, 
     8,
     TRUE
 )
-ON CONFLICT DO NOTHING;
+AS seeded_team(name, role, department, bio, photo_url, email, phone, display_order, is_active)
+WHERE NOT EXISTS (
+    SELECT 1 FROM team_members existing
+    WHERE LOWER(existing.name) = LOWER(seeded_team.name)
+);
+);
 
 -- 5. MISSION AREAS & PILLARS
 INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active) VALUES

@@ -93,6 +93,9 @@ CREATE TABLE IF NOT EXISTS team_members (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_team_members_name_unique
+    ON team_members (LOWER(name));
+
 -- 8. MISSION AREAS & PILLARS
 CREATE TABLE IF NOT EXISTS mission_areas (
     id SERIAL PRIMARY KEY,

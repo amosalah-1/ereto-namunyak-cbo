@@ -345,7 +345,12 @@ async function loadTeam(container) {
       throw new Error(data.message || 'Invalid team response.');
     }
 
-    const members = data.data;
+    const uniqueMembers = new Map();
+    data.data.forEach(member => {
+      const key = String(member.name || '').trim().toLowerCase();
+      if (key && !uniqueMembers.has(key)) uniqueMembers.set(key, member);
+    });
+    const members = [...uniqueMembers.values()];
     if (departmentFilter) {
       const departments = [...new Set(members.map(member => member.department).filter(Boolean))].sort();
       departments.forEach(department => {
@@ -374,7 +379,8 @@ async function loadTeam(container) {
         card.className = 'team-card';
         card.innerHTML = `
           <div class="team-photo-wrap">
-            <img src="${member.photo_url || '/images/peter-shuel-founder.jpeg'}" alt="${member.name}" loading="lazy">
+            <img src="${member.photo_url || '/images/peter-shuel-founder.jpeg'}" alt="${member.name}" loading="lazy"
+              onerror="this.onerror=null;this.src='/images/peter-shuel-founder.jpeg';">
           </div>
           <div class="team-body">
             <h3 class="team-name">${member.name}</h3>

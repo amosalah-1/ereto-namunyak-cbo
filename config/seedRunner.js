@@ -226,9 +226,12 @@ async function runLocalSeed(query) {
   for (const t of team) {
     try {
       await query(`
-        INSERT OR IGNORE INTO team_members 
+        INSERT INTO team_members
         (name, role, department, bio, photo_url, email, phone, display_order, is_active)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1)
+        SELECT $1, $2, $3, $4, $5, $6, $7, $8, 1
+        WHERE NOT EXISTS (
+          SELECT 1 FROM team_members WHERE LOWER(name) = LOWER($1)
+        )
       `, t);
     } catch (_) {}
   }
