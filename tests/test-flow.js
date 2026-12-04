@@ -48,9 +48,9 @@ async function runTests() {
   console.log(`Projects Count: ${analyticsData.analytics?.projects.total}`);
   console.log(`Active Projects: ${analyticsData.analytics?.projects.active}`);
 
-  // 5. Test Pesapal Donation Initiation
-  console.log('\n[5] Testing POST /api/donations/pesapal-order...');
-  const donationRes = await fetch(`${baseUrl}/api/donations/pesapal-order`, {
+  // 5. Test Paystack Donation Initiation
+  console.log('\n[5] Testing POST /api/donations/paystack-order...');
+  const donationRes = await fetch(`${baseUrl}/api/donations/paystack-order`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -64,18 +64,21 @@ async function runTests() {
   });
   const donationData = await donationRes.json();
   console.log(`Donation Order Success: ${donationData.success}`);
-  console.log(`Merchant Reference: ${donationData.merchant_reference}`);
-  console.log(`Order Tracking ID: ${donationData.order_tracking_id}`);
+  console.log(`Payment Reference: ${donationData.reference}`);
   console.log(`Redirect URL: ${donationData.redirect_url}`);
-  if (!donationData.success || !donationData.merchant_reference) throw new Error('Donation creation failed');
+  if (!donationData.success || !donationData.reference ||
+      !donationData.redirect_url?.startsWith('https://checkout.paystack.com/')) {
+    throw new Error('Paystack donation initialization failed. Configure a Paystack test secret key on the server.');
+  }
 
   // 6. Test Direct Verification API
   console.log('\n[6] Testing GET /api/donations/verify-payment...');
-  const verifyRes = await fetch(`${baseUrl}/api/donations/verify-payment?orderTrackingId=${donationData.order_tracking_id}&merchantReference=${donationData.merchant_reference}`);
+  const verifyRes = await fetch(`${baseUrl}/api/donations/verify-payment?reference=${encodeURIComponent(donationData.reference)}`);
   const verifyData = await verifyRes.json();
   console.log(`Verification Success: ${verifyData.success}`);
   console.log(`Verified Status: ${verifyData.donation?.payment_status}`);
   console.log(`Receipt Number: ${verifyData.donation?.receipt_number}`);
+  if (!verifyData.success) throw new Error('Paystack transaction verification failed');
 
   // 7. Test Dynamic Content Addition (Dynamic Project creation via REST API)
   console.log('\n[7] Testing Admin Project Creation (Database-driven without code editing)...');

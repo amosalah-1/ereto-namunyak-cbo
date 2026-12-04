@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Payment Verification | Ereto Namunyak CBO</title>
-  <meta name="description" content="Verifying transaction status with Pesapal payment gateway.">
+  <meta name="description" content="Verifying transaction status with Paystack payment gateway.">
   <link rel="icon" type="image/jpeg" href="/images/ereto-logo.jpg">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="/css/style.css">
@@ -41,7 +41,7 @@
           <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; margin: 0 auto 24px;">
             <i class="fas fa-circle-notch fa-spin"></i>
           </div>
-          <h2 style="font-size: 1.8rem; margin-bottom: 12px; color: var(--text-dark);">Verifying Transaction with Pesapal</h2>
+          <h2 style="font-size: 1.8rem; margin-bottom: 12px; color: var(--text-dark);">Verifying Transaction with Paystack</h2>
           <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px;">
             Please hold on while we query the payment gateway for confirmed settlement status...
           </p>
@@ -79,7 +79,7 @@
               <span id="receipt-project">-</span>
             </div>
             <div style="display: flex; justify-content: space-between; font-size: 0.88rem;">
-              <span style="color: var(--text-muted);">Pesapal Reference:</span>
+              <span style="color: var(--text-muted);">Payment Reference:</span>
               <small id="receipt-ref" style="font-family: monospace;">-</small>
             </div>
           </div>
@@ -133,6 +133,7 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const urlParams = new URLSearchParams(window.location.search);
+      const reference = urlParams.get('reference') || urlParams.get('trxref');
       const trackingId = urlParams.get('OrderTrackingId') || urlParams.get('orderTrackingId');
       const merchantRef = urlParams.get('OrderMerchantReference') || urlParams.get('merchantReference');
 
@@ -142,14 +143,19 @@
       const failedState = document.getElementById('failed-state');
 
       async function verifyPaymentStatus() {
-        if (!trackingId && !merchantRef) {
+        if (!reference && !trackingId && !merchantRef) {
           verifyingState.style.display = 'none';
           failedState.style.display = 'block';
           return;
         }
 
         try {
-          const res = await fetch(`/api/donations/verify-payment?orderTrackingId=${encodeURIComponent(trackingId || '')}&merchantReference=${encodeURIComponent(merchantRef || '')}`);
+          const query = new URLSearchParams({
+            reference: reference || '',
+            orderTrackingId: trackingId || '',
+            merchantReference: merchantRef || ''
+          });
+          const res = await fetch(`/api/donations/verify-payment?${query}`);
           const data = await res.json();
 
           verifyingState.style.display = 'none';
@@ -157,11 +163,11 @@
           if (data.success && data.donation) {
             const d = data.donation;
             if (d.payment_status === 'COMPLETED') {
-              document.getElementById('receipt-number').innerText = d.receipt_number || d.pesapal_merchant_reference;
+              document.getElementById('receipt-number').innerText = d.receipt_number || d.payment_reference || d.pesapal_merchant_reference;
               document.getElementById('receipt-donor-name').innerText = d.donor_name;
-              document.getElementById('receipt-amount').innerText = `KES ${Number(d.amount).toLocaleString()}`;
+              document.getElementById('receipt-amount').innerText = `${d.currency || 'KES'} ${Number(d.amount).toLocaleString()}`;
               document.getElementById('receipt-project').innerText = d.project_title || 'General Community Fund';
-              document.getElementById('receipt-ref').innerText = d.pesapal_merchant_reference;
+              document.getElementById('receipt-ref').innerText = d.payment_reference || d.pesapal_merchant_reference;
               successState.style.display = 'block';
             } else if (d.payment_status === 'FAILED') {
               failedState.style.display = 'block';

@@ -61,7 +61,7 @@ app.use(
         ],
         imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
         connectSrc: ["'self'", "https:", "http:"],
-        frameSrc: ["'self'", "https://cybqa.pesapal.com", "https://pay.pesapal.com"],
+        frameSrc: ["'self'", "https://checkout.paystack.com"],
         objectSrc: ["'none'"]
       }
     },
@@ -70,7 +70,14 @@ app.use(
 );
 
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, res, buffer) => {
+    if (req.path === '/api/donations/paystack-webhook') {
+      req.rawBody = Buffer.from(buffer);
+    }
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // -------------------------------------------------------------

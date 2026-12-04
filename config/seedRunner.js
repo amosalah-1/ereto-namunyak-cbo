@@ -289,7 +289,7 @@ async function runLocalSeed(query) {
       'Ereto Neema Scholarship Fund Expands to 60 New Secondary Students',
       'scholarship-fund-expands-to-60-new-students',
       'Thanks to our generous donors and partners, 60 additional bright students from pastoralist families have received full bursaries.',
-      'Securing an uninterrupted high school education remains a huge milestone for many vulnerable youth in the Maasai region. Executive Patron Peter Shuel and Coordinator Felix Siatoi presided over the awarding of scholarship letters and boarding necessities kits to 60 beneficiaries. We extend heartfelt gratitude to all individual donors and Pesapal contributors who made this milestone possible.',
+      'Securing an uninterrupted high school education remains a huge milestone for many vulnerable youth in the Maasai region. Executive Patron Peter Shuel and Coordinator Felix Siatoi presided over the awarding of scholarship letters and boarding necessities kits to 60 beneficiaries. We extend heartfelt gratitude to all individual donors and online contributors who made this milestone possible.',
       '/images/education-2.jpeg',
       'Amos Letela',
       1
@@ -408,8 +408,7 @@ async function runLocalSeed(query) {
     ['stats_students', '480+', 'stats', 'Students supported with bursaries'],
     ['stats_women', '350+', 'stats', 'Women empowered in micro-finance'],
     ['stats_pwsn', '180+', 'stats', 'Persons with special needs assisted'],
-    ['pesapal_mode', 'sandbox', 'payments', 'Pesapal environment (sandbox or live)'],
-    ['pesapal_currency', 'KES', 'payments', 'Default transaction currency']
+    ['paystack_currency', 'KES', 'payments', 'Paystack transaction currency']
   ];
 
   for (const s of settings) {

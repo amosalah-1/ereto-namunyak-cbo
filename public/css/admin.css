@@ -132,6 +132,10 @@
   transition: transform 0.3s ease;
 }
 
+.admin-sidebar-backdrop {
+  display: none;
+}
+
 .sidebar-header {
   height: var(--admin-topbar-h);
   padding: 0 22px;
@@ -271,6 +275,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .sidebar-toggle-btn {
@@ -288,10 +293,18 @@
   color: var(--admin-text-dark);
 }
 
+.topbar-left .page-heading-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .topbar-right {
   display: flex;
   align-items: center;
   gap: 18px;
+  flex-shrink: 0;
 }
 
 .website-link-pill {
@@ -324,6 +337,12 @@
 
 .admin-tab-pane.active {
   display: block;
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 24px;
 }
 
 /* ==========================================================================
@@ -583,6 +602,14 @@
   .admin-sidebar.open {
     transform: translateX(0);
   }
+  .admin-sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    border: 0;
+    background: rgba(13, 48, 32, 0.48);
+  }
   .admin-main {
     margin-left: 0;
     width: 100%;
@@ -597,7 +624,17 @@
   }
   .admin-topbar {
     height: 62px;
-    padding: 0 14px;
+    padding: 0 12px;
+  }
+  .topbar-left {
+    flex: 1;
+    gap: 8px;
+  }
+  .topbar-right {
+    margin-left: 8px;
+  }
+  .topbar-left .page-heading-title {
+    font-size: 0.95rem;
   }
   .admin-body {
     padding: 16px 12px 24px;
@@ -632,6 +669,49 @@
   }
   .admin-table {
     min-width: 680px;
+  }
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .admin-card {
+    padding: 18px;
+  }
+  .admin-modal {
+    padding: 12px;
+  }
+  .admin-modal-card {
+    max-height: calc(100vh - 24px);
+  }
+  .admin-modal-header,
+  .admin-modal-body {
+    padding: 18px;
+  }
+  .admin-modal-footer {
+    padding: 14px 18px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-body [style*="grid-template-columns: 1fr 1fr"],
+  .admin-modal-body [style*="grid-template-columns: 1fr 1fr"],
+  .admin-body [style*="grid-template-columns: repeat(4, 1fr)"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+  .admin-card {
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+  .admin-card-header {
+    align-items: flex-start;
+  }
+  .admin-card-title {
+    font-size: 1.1rem;
+  }
+  .admin-login-card {
+    padding: 26px 18px;
   }
 }
 

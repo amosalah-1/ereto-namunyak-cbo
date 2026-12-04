@@ -141,6 +141,28 @@ async function getOne(sql, params = []) {
   return result.rows && result.rows.length > 0 ? result.rows[0] : null;
 }
 
+async function ensurePaymentReferenceColumn() {
+  if (isPg && pgPool) {
+    await query('ALTER TABLE donations ADD COLUMN IF NOT EXISTS payment_reference VARCHAR(150)');
+    await query('CREATE UNIQUE INDEX IF NOT EXISTS idx_donations_payment_reference ON donations(payment_reference)');
+    return;
+  }
+
+  if (sqliteDb) {
+    const columns = await new Promise((resolve, reject) => {
+      sqliteDb.all('PRAGMA table_info(donations)', [], (err, rows) => {
+        if (err) return reject(err);
+        resolve(rows);
+      });
+    });
+
+    if (!columns.some(column => column.name === 'payment_reference')) {
+      await query('ALTER TABLE donations ADD COLUMN payment_reference TEXT');
+    }
+    await query('CREATE UNIQUE INDEX IF NOT EXISTS idx_donations_payment_reference ON donations(payment_reference)');
+  }
+}
+
 /**
  * Log administrative activity into activity_logs table
  */
@@ -184,6 +206,7 @@ async function initDatabase() {
       console.error('[DB] PostgreSQL initialization error:', err.message);
       throw err;
     }
+    await ensurePaymentReferenceColumn();
     return;
   }
 
@@ -302,6 +325,7 @@ async function initDatabase() {
                   project_id INTEGER,
                   pesapal_order_tracking_id TEXT,
                   pesapal_merchant_reference TEXT UNIQUE,
+                  payment_reference TEXT,
                   payment_status TEXT DEFAULT 'PENDING',
                   payment_method TEXT,
                   receipt_number TEXT,
@@ -458,6 +482,7 @@ async function initDatabase() {
                 console.log('[DB] Local schema created. Seeding initial data...');
                 // Load seed script
                 try {
+                  await ensurePaymentReferenceColumn();
                   const seedScript = require('./seedRunner');
                   await seedScript.runLocalSeed(query);
                   console.log('[DB] Local seed data populated.');
@@ -468,7 +493,7 @@ async function initDatabase() {
                 }
               });
             } else {
-              resolve();
+              ensurePaymentReferenceColumn().then(resolve).catch(reject);
             }
           });
         } catch (err) {

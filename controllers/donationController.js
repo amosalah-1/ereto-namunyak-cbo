@@ -1,36 +1,49 @@
 /**
- * Ereto Namunyak CBO - Donation & Pesapal Payment Controller
+ * Ereto Namunyak CBO - Donation & Payment Controller
  */
 
 const { v4: uuidv4 } = require('uuid');
 const db = require('../config/db');
 const pesapal = require('../config/pesapal');
+const paystack = require('../config/paystack');
 const mailer = require('../config/mailer');
 
 /**
- * Public: Initiate Donation Order with Pesapal
+ * Public: Initialize a Paystack donation transaction
  */
 async function createDonationOrder(req, res) {
   try {
     const { donor_name, donor_email, donor_phone, amount, message, project_id } = req.body;
 
-    if (!donor_name || !donor_email || !donor_phone || !amount) {
+    if (
+      typeof donor_name !== 'string' || !donor_name.trim() ||
+      typeof donor_email !== 'string' || !donor_email.trim() ||
+      typeof donor_phone !== 'string' || !donor_phone.trim() ||
+      amount === undefined || amount === null || amount === ''
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Please provide donor name, email, phone number, and contribution amount.'
       });
     }
 
-    const numericAmount = parseFloat(amount);
-    if (isNaN(numericAmount) || numericAmount < 10) {
+    const numericAmount = Number(amount);
+    if (
+      !Number.isFinite(numericAmount) ||
+      numericAmount < 10 ||
+      !Number.isSafeInteger(Math.round(numericAmount * 100))
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Please enter a valid donation amount of at least KES 10.'
       });
     }
 
-    // Generate unique merchant reference
-    const merchantReference = `ERETO-${Date.now()}-${uuidv4().substring(0, 6).toUpperCase()}`;
+    const paymentReference = `ERETO-${Date.now()}-${uuidv4().substring(0, 6).toUpperCase()}`;
+    const currency = (process.env.PAYSTACK_CURRENCY || 'KES').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) {
+      return res.status(500).json({ success: false, message: 'PAYSTACK_CURRENCY must be a three-letter currency code.' });
+    }
 
     // Get project title if specified
     let projectTitle = 'General Community Empowerment';
@@ -46,55 +59,44 @@ async function createDonationOrder(req, res) {
     // Insert pending donation record into database
     await db.query(
       `INSERT INTO donations 
-       (donor_name, donor_email, donor_phone, amount, currency, message, project_id, pesapal_merchant_reference, payment_status)
-       VALUES ($1, $2, $3, $4, 'KES', $5, $6, $7, 'PENDING')`,
+       (donor_name, donor_email, donor_phone, amount, currency, message, project_id, payment_reference, payment_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING')`,
       [
         donor_name.trim(),
         donor_email.toLowerCase().trim(),
         donor_phone.trim(),
         numericAmount,
+        currency,
         message ? message.trim() : null,
         validProjectId,
-        merchantReference
+        paymentReference
       ]
     );
 
-    // Build callback URL
-    const callbackUrl = process.env.PESAPAL_CALLBACK_URL || `${process.env.APP_URL || 'http://localhost:5000'}/payment-callback.html`;
-
-    // Submit order request to Pesapal
-    const orderResult = await pesapal.submitOrder({
-      merchantReference,
+    const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || `${process.env.APP_URL || 'http://localhost:5000'}/payment-callback.html`;
+    const orderResult = await paystack.initializeTransaction({
+      reference: paymentReference,
       amount: numericAmount,
-      currency: 'KES',
-      description: `Donation to Ereto Namunyak CBO - ${projectTitle}`,
+      currency,
+      email: donor_email.toLowerCase().trim(),
       callbackUrl,
-      donorName: donor_name,
-      donorEmail: donor_email,
-      donorPhone: donor_phone
+      metadata: {
+        donation_reference: paymentReference,
+        project_title: projectTitle
+      }
     });
-
-    // Update donation record with Pesapal Order Tracking ID
-    if (orderResult.order_tracking_id) {
-      await db.query(
-        'UPDATE donations SET pesapal_order_tracking_id = $1 WHERE pesapal_merchant_reference = $2',
-        [orderResult.order_tracking_id, merchantReference]
-      );
-    }
 
     return res.json({
       success: true,
       message: 'Donation order initiated successfully.',
-      redirect_url: orderResult.redirect_url,
-      order_tracking_id: orderResult.order_tracking_id,
-      merchant_reference: merchantReference,
-      is_simulation: !!orderResult.is_mock
+      redirect_url: orderResult.authorization_url,
+      reference: orderResult.reference
     });
   } catch (err) {
     console.error('[Create Donation Error]', err);
     return res.status(500).json({
       success: false,
-      message: err.message || 'Unable to initiate Pesapal payment order. Please try again.'
+      message: err.message || 'Unable to initiate Paystack payment. Please try again.'
     });
   }
 }
@@ -208,60 +210,185 @@ async function pesapalIpn(req, res) {
 }
 
 /**
+ * Paystack webhook. The transaction is verified against Paystack before its
+ * status is applied to a donation record.
+ */
+async function paystackWebhook(req, res) {
+  try {
+    const signature = req.get('x-paystack-signature');
+    if (!paystack.verifyWebhookSignature(req.rawBody, signature)) {
+      return res.status(401).json({ success: false, message: 'Invalid Paystack webhook signature.' });
+    }
+
+    const event = req.body;
+    if (!event || !['charge.success', 'charge.failed'].includes(event.event)) {
+      return res.sendStatus(200);
+    }
+
+    const reference = event.data && event.data.reference;
+    if (!reference) {
+      return res.status(400).json({ success: false, message: 'Webhook transaction reference is missing.' });
+    }
+
+    const donation = await db.getOne(
+      'SELECT * FROM donations WHERE payment_reference = $1',
+      [reference]
+    );
+    if (!donation) {
+      return res.sendStatus(200);
+    }
+
+    const transaction = await paystack.verifyTransaction(reference);
+    const amountInSubunits = Math.round(Number(donation.amount) * 100);
+    if (
+      transaction.reference !== donation.payment_reference ||
+      Number(transaction.amount) !== amountInSubunits ||
+      String(transaction.currency).toUpperCase() !== String(donation.currency).toUpperCase()
+    ) {
+      console.error('[Paystack Webhook] Transaction details do not match donation:', reference);
+      return res.status(400).json({ success: false, message: 'Paystack transaction details do not match the donation.' });
+    }
+
+    await applyPaystackTransaction(donation, transaction);
+    return res.sendStatus(200);
+  } catch (err) {
+    console.error('[Paystack Webhook Error]', err);
+    return res.status(500).json({ success: false, message: 'Unable to process Paystack webhook.' });
+  }
+}
+
+async function applyPaystackTransaction(donation, transaction) {
+  const status = transaction.status === 'success'
+    ? 'COMPLETED'
+    : ['failed', 'abandoned'].includes(transaction.status)
+      ? 'FAILED'
+      : 'PENDING';
+  const receiptNumber = status === 'COMPLETED'
+    ? (donation.receipt_number || `REC-${Date.now().toString().slice(-6)}`)
+    : null;
+  const eligiblePaymentStatus = status === 'COMPLETED'
+    ? "payment_status <> 'COMPLETED'"
+    : "payment_status = 'PENDING'";
+  const result = await db.query(
+    `UPDATE donations
+     SET payment_status = $1,
+         payment_method = $2,
+         receipt_number = COALESCE(receipt_number, $3),
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $4 AND ${eligiblePaymentStatus}`,
+    [status, transaction.channel || 'Paystack', receiptNumber, donation.id]
+  );
+
+  if (!result.rowCount) {
+    return;
+  }
+
+  await db.query(
+    `INSERT INTO transactions
+     (donation_id, merchant_reference, order_tracking_id, amount, currency, status, payment_account, raw_response)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      donation.id,
+      donation.payment_reference,
+      donation.payment_reference,
+      Number(transaction.amount) / 100,
+      transaction.currency,
+      status,
+      transaction.channel || null,
+      JSON.stringify(transaction)
+    ]
+  );
+
+  if (status !== 'COMPLETED') {
+    return;
+  }
+
+  if (donation.project_id) {
+    await db.query(
+      'UPDATE projects SET raised_amount = raised_amount + $1 WHERE id = $2',
+      [donation.amount, donation.project_id]
+    );
+  }
+
+  const project = donation.project_id
+    ? await db.getOne('SELECT title FROM projects WHERE id = $1', [donation.project_id])
+    : null;
+  await mailer.sendDonationReceipt({
+    donorName: donation.donor_name,
+    donorEmail: donation.donor_email,
+    amount: donation.amount,
+    currency: donation.currency || 'KES',
+    merchantReference: donation.payment_reference,
+    receiptNumber: receiptNumber || donation.receipt_number,
+    projectTitle: project?.title || 'General Community Fund'
+  });
+}
+
+/**
  * Public & Admin: Verify Payment Status
  * Called by frontend callback or admin manual verification button
  */
 async function verifyPayment(req, res) {
   try {
+    const reference = req.query.reference || req.query.trxref;
     const { orderTrackingId, merchantReference } = req.query;
-
-    if (!orderTrackingId && !merchantReference) {
+    if (!reference && !orderTrackingId && !merchantReference) {
       return res.status(400).json({
         success: false,
-        message: 'OrderTrackingId or MerchantReference required.'
+        message: 'A payment reference is required.'
       });
     }
 
-    let donation = await db.getOne(
-      'SELECT d.*, p.title AS project_title FROM donations d LEFT JOIN projects p ON d.project_id = p.id WHERE d.pesapal_order_tracking_id = $1 OR d.pesapal_merchant_reference = $2',
-      [orderTrackingId || null, merchantReference || null]
+    const donation = await db.getOne(
+      `SELECT d.*, p.title AS project_title
+       FROM donations d
+       LEFT JOIN projects p ON d.project_id = p.id
+       WHERE ($1 IS NOT NULL AND d.payment_reference = $1)
+          OR ($2 IS NOT NULL AND d.pesapal_order_tracking_id = $2)
+          OR ($3 IS NOT NULL AND d.pesapal_merchant_reference = $3)`,
+      [reference || null, orderTrackingId || null, merchantReference || null]
     );
 
     if (!donation) {
       return res.status(404).json({ success: false, message: 'Donation record not found.' });
     }
 
-    // Always query Pesapal directly to verify the real status
-    const statusData = await pesapal.getTransactionStatus(orderTrackingId || donation.pesapal_order_tracking_id);
+    if (donation.payment_reference) {
+      const transaction = await paystack.verifyTransaction(donation.payment_reference);
+      const amountInSubunits = Math.round(Number(donation.amount) * 100);
+      if (
+        transaction.reference !== donation.payment_reference ||
+        Number(transaction.amount) !== amountInSubunits ||
+        String(transaction.currency).toUpperCase() !== String(donation.currency).toUpperCase()
+      ) {
+        return res.status(400).json({ success: false, message: 'Paystack transaction details do not match the donation.' });
+      }
 
-    const isCompleted =
-      statusData.payment_status_description === 'Completed' ||
+      await applyPaystackTransaction(donation, transaction);
+      const updatedDonation = await db.getOne(
+        'SELECT d.*, p.title AS project_title FROM donations d LEFT JOIN projects p ON d.project_id = p.id WHERE d.id = $1',
+        [donation.id]
+      );
+      return res.json({ success: true, donation: updatedDonation, paystack_status: transaction });
+    }
+
+    const statusData = await pesapal.getTransactionStatus(orderTrackingId || donation.pesapal_order_tracking_id);
+    const isCompleted = statusData.payment_status_description === 'Completed' ||
       statusData.status_code === 1 ||
       (statusData.status === '200' && statusData.payment_status_description?.toLowerCase() === 'completed');
-
-    const isFailed =
-      statusData.payment_status_description === 'Failed' ||
-      statusData.status_code === 2;
-
+    const isFailed = statusData.payment_status_description === 'Failed' || statusData.status_code === 2;
     const newStatus = isCompleted ? 'COMPLETED' : (isFailed ? 'FAILED' : 'PENDING');
+    const receiptNumber = donation.receipt_number || (isCompleted ? `REC-${Date.now().toString().slice(-6)}` : null);
 
-    const receiptNumber = donation.receipt_number || `REC-${Date.now().toString().slice(-6)}`;
-
-    // Update in database
     await db.query(
-      `UPDATE donations 
-       SET payment_status = $1, payment_method = $2, receipt_number = $3, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $4`,
+      `UPDATE donations
+       SET payment_status = $1, payment_method = $2, receipt_number = COALESCE(receipt_number, $3), updated_at = CURRENT_TIMESTAMP
+       WHERE id = $4 AND payment_status = 'PENDING'`,
       [newStatus, statusData.payment_method || donation.payment_method || 'Pesapal', receiptNumber, donation.id]
     );
-
-    // If newly completed, update raised amount
     if (isCompleted && donation.payment_status !== 'COMPLETED') {
       if (donation.project_id) {
-        await db.query(
-          'UPDATE projects SET raised_amount = raised_amount + $1 WHERE id = $2',
-          [donation.amount, donation.project_id]
-        );
+        await db.query('UPDATE projects SET raised_amount = raised_amount + $1 WHERE id = $2', [donation.amount, donation.project_id]);
       }
       await mailer.sendDonationReceipt({
         donorName: donation.donor_name,
@@ -276,16 +403,11 @@ async function verifyPayment(req, res) {
 
     donation.payment_status = newStatus;
     donation.receipt_number = receiptNumber;
-    donation.payment_method = statusData.payment_method || 'Pesapal';
-
-    return res.json({
-      success: true,
-      donation,
-      pesapal_status: statusData
-    });
+    donation.payment_method = statusData.payment_method || donation.payment_method || 'Pesapal';
+    return res.json({ success: true, donation, pesapal_status: statusData });
   } catch (err) {
     console.error('[Verify Payment Error]', err);
-    return res.status(500).json({ success: false, message: 'Unable to verify payment with Pesapal.' });
+    return res.status(500).json({ success: false, message: err.message || 'Unable to verify payment.' });
   }
 }
 
@@ -311,7 +433,7 @@ async function getAdminDonations(req, res) {
 
     if (search && search.trim()) {
       params.push(`%${search.trim().toLowerCase()}%`);
-      sql += ` AND (LOWER(d.donor_name) LIKE $${params.length} OR LOWER(d.donor_email) LIKE $${params.length} OR LOWER(d.pesapal_merchant_reference) LIKE $${params.length} OR LOWER(d.donor_phone) LIKE $${params.length})`;
+      sql += ` AND (LOWER(d.donor_name) LIKE $${params.length} OR LOWER(d.donor_email) LIKE $${params.length} OR LOWER(COALESCE(d.payment_reference, d.pesapal_merchant_reference)) LIKE $${params.length} OR LOWER(d.donor_phone) LIKE $${params.length})`;
     }
 
     sql += ` ORDER BY d.id DESC`;
@@ -340,6 +462,7 @@ async function getAdminTransactions(req, res) {
 module.exports = {
   createDonationOrder,
   pesapalIpn,
+  paystackWebhook,
   verifyPayment,
   getAdminDonations,
   getAdminTransactions

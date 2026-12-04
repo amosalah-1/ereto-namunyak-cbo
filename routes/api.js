@@ -55,11 +55,12 @@ router.post('/forms/contact', formController.submitContact);
 router.post('/forms/newsletter', formController.submitNewsletter);
 
 // -------------------------------------------------------------
-// Donations & Pesapal Integration
+// Donations & Paystack Integration
 // -------------------------------------------------------------
-router.post('/donations/pesapal-order', donationController.createDonationOrder);
+router.post('/donations/paystack-order', donationController.createDonationOrder);
+router.post('/donations/paystack-webhook', donationController.paystackWebhook);
 router.get('/donations/verify-payment', donationController.verifyPayment);
-// Support both GET and POST for Pesapal IPN notifications
+// Retain the legacy webhook for pending or historical Pesapal donations.
 router.all('/donations/pesapal-ipn', donationController.pesapalIpn);
 
 module.exports = router;

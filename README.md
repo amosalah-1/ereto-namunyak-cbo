@@ -24,7 +24,7 @@ A modern, database-driven website and administration platform developed for **Er
   - **Three.js:** Interactive 3D community globe & particle visualization (`/js/three-hero.js`).
   - **GSAP & ScrollTrigger:** Staggered card animations, scroll reveal, animated numerical counters (`/js/gsap-animations.js`).
   - **Font Awesome 6:** Modern vector iconography.
-  - **Pesapal API v3:** Order submission, IPN notification webhook, live transaction status verification, automated receipts (`/config/pesapal.js`).
+  - **Paystack API:** Hosted checkout, signed webhooks, live transaction verification, and automated receipts (`/config/paystack.js`).
   - **Nodemailer:** Transaction receipts, volunteer/member confirmations, admin password resets (`/config/mailer.js`).
   - **Bcrypt.js:** Secure password hashing.
   - **Express Session:** HttpOnly server-side cookie sessions.
@@ -40,15 +40,15 @@ A modern, database-driven website and administration platform developed for **Er
    - Dynamic strategic focus areas.
    - Featured projects with live funding meter.
    - Leadership preview with authentic photos.
-   - Quick Pesapal donation callout.
+   - Quick Paystack donation callout.
    - Field stories & photo gallery preview.
 2. **Mission & Values (`/mission.html`):** Vision, mission, core values, and deep-dive into all 6 pillars.
 3. **Projects Catalog (`/projects.html`):** Filterable projects catalog with category buttons and real-time search.
 4. **Project Details (`/project-detail.html?slug=...`):** Full narrative, impact objectives, target and raised amounts, and direct donation checkout trigger.
 5. **Our Team (`/team.html`):** Complete leadership team profiles, biographies, and departmental roles.
 6. **Join Us (`/join.html`):** Dual-tab interactive forms to register as a Member or apply as a Volunteer Champion.
-7. **Donate (`/donate.html`):** Secure Pesapal payment checkout with preset amounts (KES 100, 500, 1,000, 5,000) and custom amounts.
-8. **Payment Callback (`/payment-callback.html`):** Direct server-to-server Pesapal verification and official receipt generator.
+7. **Donate (`/donate.html`):** Secure Paystack checkout with preset amounts (KES 100, 500, 1,000, 5,000) and custom amounts.
+8. **Payment Callback (`/payment-callback.html`):** Direct server-to-server Paystack verification and official receipt generator.
 9. **Photo Gallery (`/gallery.html`):** Categorized gallery with high-resolution lightbox modal.
 10. **News & Events (`/news.html`):** Field dispatches and upcoming community calendar.
 11. **Contact (`/contact.html`):** Official inquiry form, physical address, WhatsApp helpline, and interactive FAQs.
@@ -65,7 +65,7 @@ A modern, database-driven website and administration platform developed for **Er
 ### Role-Based Access Control (RBAC):
 - **Super Administrator:** Universal access, user management, audit logs, financial reports, settings.
 - **Content Administrator:** Manage projects, news, events, team members, mission, and gallery.
-- **Finance Administrator:** Audit donations, verify Pesapal transactions, financial logs.
+- **Finance Administrator:** Audit donations, verify Paystack transactions, financial logs.
 - **Editor:** Draft articles, project updates, and review inquiries.
 
 ### Dashboard Modules:
@@ -76,7 +76,7 @@ A modern, database-driven website and administration platform developed for **Er
 - **News & Articles:** Publish field stories and press releases with cover images.
 - **Events Management:** Schedule community marathons, tree planting days, and workshops.
 - **Photo Gallery:** Upload field photographs with category tags and captions.
-- **Donations & Pesapal Audits:** Real-time transaction history with one-click live status verification against the Pesapal API.
+- **Donations & Paystack Audits:** Real-time transaction history with one-click live status verification against the Paystack API.
 - **Membership & Volunteers:** Review applications, approve/decline, add notes.
 - **Inquiries & Messages:** Read contact form submissions and reply directly via email.
 - **Media Library:** Browse uploaded files and copy URLs.
@@ -119,10 +119,10 @@ A modern, database-driven website and administration platform developed for **Er
    SUPABASE_SERVICE_ROLE_KEY=...
    PUBLIC_MEDIA_BUCKET=media
 
-   # Pesapal Payment Gateway v3
-   PESAPAL_CONSUMER_KEY=demo_pesapal_consumer_key
-   PESAPAL_CONSUMER_SECRET=demo_pesapal_consumer_secret
-   PESAPAL_ENVIRONMENT=sandbox
+   # Paystack
+   PAYSTACK_SECRET_KEY=your_test_secret_key
+   PAYSTACK_CURRENCY=KES
+   PAYSTACK_CALLBACK_URL=http://localhost:5000/payment-callback.html
    ```
 
 4. **Seed Database & Initial Administrator:**
@@ -167,27 +167,25 @@ To connect directly to your remote Supabase cloud database:
 
 ---
 
-## 7. Pesapal Payment Gateway v3 Configuration
+## 7. Paystack Payment Configuration
 
-The application implements the complete Pesapal 3.0 API lifecycle:
-1. `POST /Auth/RequestToken` to acquire an OAuth 2.0 bearer token.
-2. `POST /URLSetup/RegisterIPN` to register the notification endpoint.
-3. `POST /Transactions/SubmitOrderRequest` to initiate the payment order.
-4. Redirection to Pesapal's secure checkout.
-5. Server-to-server IPN webhook listener at `/api/donations/pesapal-ipn`.
-6. Live transaction verification at `/api/donations/verify-payment`.
+New donations use Paystack's hosted checkout. Set a test or live secret key on the server:
 
-### Switching from Demo Sandbox to Production Pesapal:
-1. Obtain production credentials from [Pesapal Merchant Dashboard](https://www.pesapal.com).
-2. Set in `.env`:
-   ```env
-   PESAPAL_CONSUMER_KEY=your_live_consumer_key
-   PESAPAL_CONSUMER_SECRET=your_live_consumer_secret
-   PESAPAL_ENVIRONMENT=live
-   PESAPAL_CALLBACK_URL=https://yourdomain.org/payment-callback.html
-   PESAPAL_IPN_URL=https://yourdomain.org/api/donations/pesapal-ipn
-   ```
-3. Restart server. All payments will now execute live through Kenyan telcos (M-Pesa, Airtel Money) and international bank cards!
+```env
+PAYSTACK_SECRET_KEY=your_paystack_secret_key
+PAYSTACK_CURRENCY=KES
+PAYSTACK_CALLBACK_URL=https://yourdomain.org/payment-callback.html
+```
+
+In the Paystack Dashboard, configure the webhook URL as
+`https://yourdomain.org/api/donations/paystack-webhook`. The server validates
+the `x-paystack-signature` against the raw request body before accepting events,
+and verifies transaction status, amount, reference, and currency through the
+Paystack API before marking donations complete. Keep the secret key server-side
+and never commit it.
+
+Existing Pesapal donation records and their legacy IPN endpoint remain available
+for pending or historical transactions; all new checkout sessions are Paystack.
 
 ---
 
@@ -197,12 +195,13 @@ Run the included end-to-end integration test suite:
 ```bash
 node tests/test-flow.js
 ```
+Start the app first with a seeded test administrator and `PAYSTACK_SECRET_KEY`
+set to a Paystack test key; the payment checks create a real test-mode checkout.
 The test verifies:
 - Public Projects & Team API.
 - Admin Login & session cookie authentication.
 - Role-based protected analytics endpoint.
-- Pesapal donation generation & order tracking.
-- Server-side transaction verification.
+- Paystack donation initialization and server-side transaction verification.
 - Dynamic project addition via REST API.
 - Instant public website visibility without source file edits.
 - Dynamic XML sitemap generation.
@@ -223,11 +222,11 @@ The site and Express API deploy together to Vercel: public files are served as s
    - `PUBLIC_MEDIA_BUCKET=media`
    - `SESSION_SECRET` — a random secret with at least 32 characters.
    - `APP_URL` — the deployed HTTPS domain, for example `https://your-project.vercel.app`.
-   - `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, and `PESAPAL_ENVIRONMENT`. For live payments, configure `PESAPAL_CALLBACK_URL` and `PESAPAL_IPN_URL` to the deployed domain.
+   - `PAYSTACK_SECRET_KEY`, `PAYSTACK_CURRENCY=KES`, and `PAYSTACK_CALLBACK_URL`. Set the Paystack webhook URL to `https://yourdomain.org/api/donations/paystack-webhook`.
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email notifications are required.
 5. In Vercel, use the repository root as the project root, leave the Framework Preset as **Other**, and deploy. If a required variable is missing, the function now returns a JSON message naming it instead of crashing. No custom build or start command is needed; `vercel.json` routes requests to the Express function and includes the app's static/data files.
 6. Create the first administrator once by running `npm run seed:admin` in a trusted local environment configured with the same production `DATABASE_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, and optional `INITIAL_ADMIN_NAME`. Do not put these credentials in frontend code or commit them.
-7. Verify the homepage, `/admin/login`, public APIs, admin login/session, and Pesapal callback/IPN URLs after deployment.
+7. Verify the homepage, `/admin/login`, public APIs, admin login/session, Paystack callback, and Paystack webhook after deployment.
 
 Vercel's request body limit means admin image uploads are limited to 4 MB and are sent to Supabase Storage. Existing files in `public/uploads` are part of the deployment; new uploads are stored in the configured public Supabase bucket. Vercel function storage is not persistent, so do not use the local SQLite fallback for deployment.
 

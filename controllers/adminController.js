@@ -26,7 +26,7 @@ async function getDashboardAnalytics(req, res) {
     const donationStats = await db.getOne(`
       SELECT 
         COUNT(*) AS total_donations_count,
-        SUM(CASE WHEN payment_status = 'COMPLETED' THEN amount ELSE 0 END) AS total_raised_pesapal,
+        SUM(CASE WHEN payment_status = 'COMPLETED' THEN amount ELSE 0 END) AS total_raised,
         SUM(CASE WHEN payment_status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_donations_count,
         SUM(CASE WHEN payment_status = 'PENDING' THEN 1 ELSE 0 END) AS pending_donations_count
       FROM donations
@@ -100,7 +100,7 @@ async function getDashboardAnalytics(req, res) {
           raised: parseFloat(projectStats?.total_project_raised || 0)
         },
         donations: {
-          totalRaised: parseFloat(donationStats?.total_raised_pesapal || 0),
+          totalRaised: parseFloat(donationStats?.total_raised || 0),
           completedCount: parseInt(donationStats?.completed_donations_count || 0, 10),
           pendingCount: parseInt(donationStats?.pending_donations_count || 0, 10)
         },

@@ -85,7 +85,7 @@ async function sendDonationReceipt({ donorName, donorEmail, amount, currency, me
             </tr>
             <tr>
               <td style="padding: 6px 0; color: #555;">Payment Gateway:</td>
-              <td style="padding: 6px 0; text-align: right;">Pesapal Secure Payment</td>
+              <td style="padding: 6px 0; text-align: right;">Paystack Secure Payment</td>
             </tr>
           </table>
         </div>

@@ -42,10 +42,24 @@ function initAdminDashboard() {
 
   const sidebarToggle = document.getElementById('sidebar-toggle');
   const sidebar = document.querySelector('.admin-sidebar');
-  sidebarToggle?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+  const sidebarBackdrop = document.getElementById('admin-sidebar-backdrop');
+  const setSidebarOpen = (isOpen) => {
+    sidebar?.classList.toggle('open', isOpen);
+    sidebarBackdrop?.classList.toggle('open', isOpen);
+    sidebarToggle?.setAttribute('aria-expanded', String(isOpen));
+    sidebarToggle?.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+  };
+  sidebarToggle?.addEventListener('click', () => setSidebarOpen(!sidebar?.classList.contains('open')));
+  sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
 
   document.querySelectorAll('.sidebar-link[data-tab]').forEach(link => {
-    link.addEventListener('click', () => sidebar?.classList.remove('open'));
+    link.addEventListener('click', () => setSidebarOpen(false));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sidebar?.classList.contains('open')) {
+      setSidebarOpen(false);
+    }
   });
 
   // Verify the session and load initial analytics without delaying control binding.
@@ -220,9 +234,10 @@ function setupDashboardControls() {
       return;
     }
 
-    const verifyButton = target.closest('[data-verify-pesapal]');
+    const verifyButton = target.closest('[data-verify-payment]');
     if (verifyButton) {
-      verifyPesapalTx(
+      verifyPayment(
+        verifyButton.getAttribute('data-reference'),
         verifyButton.getAttribute('data-order-tracking-id'),
         verifyButton.getAttribute('data-merchant-reference')
       );
@@ -935,7 +950,7 @@ async function deleteGalleryPhoto(id) {
 }
 
 // ==========================================================================
-// 8. DONATIONS & PESAPAL AUDITS
+// 8. DONATIONS & PAYMENT AUDITS
 // ==========================================================================
 async function loadAdminDonations() {
   const tbody = document.getElementById('admin-donations-tbody');
@@ -958,9 +973,9 @@ async function loadAdminDonations() {
         <td><strong>KES ${Number(d.amount).toLocaleString()}</strong></td>
         <td>${escapeHtml(d.project_title || 'General Fund')}</td>
         <td><span class="status-pill ${escapeHtml(String(d.payment_status || '').toLowerCase())}">${escapeHtml(d.payment_status || 'Unknown')}</span></td>
-        <td><small>${escapeHtml(d.pesapal_merchant_reference || 'N/A')}</small></td>
+        <td><small>${escapeHtml(d.payment_reference || d.pesapal_merchant_reference || 'N/A')}</small></td>
         <td>
-          <button class="btn btn-outline btn-sm" data-verify-pesapal data-order-tracking-id="${escapeHtml(d.pesapal_order_tracking_id || '')}" data-merchant-reference="${escapeHtml(d.pesapal_merchant_reference || '')}" title="Verify directly with Pesapal API">
+          <button class="btn btn-outline btn-sm" data-verify-payment data-reference="${escapeHtml(d.payment_reference || '')}" data-order-tracking-id="${escapeHtml(d.pesapal_order_tracking_id || '')}" data-merchant-reference="${escapeHtml(d.pesapal_merchant_reference || '')}" title="Verify transaction with the payment provider">
             <i class="fas fa-sync-alt"></i> Verify
           </button>
         </td>
@@ -971,23 +986,24 @@ async function loadAdminDonations() {
   }
 }
 
-async function verifyPesapalTx(orderTrackingId, merchantReference) {
-  showToast('Querying Pesapal API for live transaction status...', 'info');
+async function verifyPayment(reference, orderTrackingId, merchantReference) {
+  showToast('Checking live transaction status...', 'info');
   try {
     const query = new URLSearchParams({
+      reference: reference || '',
       orderTrackingId: orderTrackingId || '',
       merchantReference: merchantReference || ''
     });
     const res = await fetch(`/api/donations/verify-payment?${query.toString()}`);
     const data = await readAdminResponse(res, 'Payment verification failed.');
     if (data.success && data.donation) {
-      showToast(`Status verified: ${data.donation.payment_status} (${data.donation.payment_method || 'Pesapal'})`, 'success');
+      showToast(`Status verified: ${data.donation.payment_status} (${data.donation.payment_method || 'Payment provider'})`, 'success');
       loadAdminDonations();
     } else {
       showToast(data.message || 'Status check failed', 'error');
     }
   } catch (err) {
-    showToast(err.message || 'Failed to reach Pesapal API.', 'error');
+    showToast(err.message || 'Failed to reach the payment provider.', 'error');
   }
 }
 

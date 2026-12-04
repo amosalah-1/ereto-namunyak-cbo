@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS donations (
     project_id INT REFERENCES projects(id) ON DELETE SET NULL,
     pesapal_order_tracking_id VARCHAR(150),
     pesapal_merchant_reference VARCHAR(150) UNIQUE,
+    payment_reference VARCHAR(150),
     payment_status VARCHAR(30) DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'COMPLETED', 'FAILED', 'CANCELLED')),
     payment_method VARCHAR(50),
     receipt_number VARCHAR(100),
@@ -281,5 +282,6 @@ CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status);
 CREATE INDEX IF NOT EXISTS idx_projects_slug ON projects(slug);
 CREATE INDEX IF NOT EXISTS idx_donations_status ON donations(payment_status);
 CREATE INDEX IF NOT EXISTS idx_donations_mref ON donations(pesapal_merchant_reference);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_donations_payment_reference ON donations(payment_reference);
 CREATE INDEX IF NOT EXISTS idx_news_published ON news(is_published);
 CREATE INDEX IF NOT EXISTS idx_activity_logs_date ON activity_logs(created_at DESC);

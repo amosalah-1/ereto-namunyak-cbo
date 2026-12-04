@@ -1,9 +1,9 @@
 /**
- * Ereto Namunyak CBO - Pesapal Secure Donation Client Handler
+ * Ereto Namunyak CBO - Paystack Secure Donation Client Handler
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const donationForm = document.getElementById('pesapal-donation-form');
+  const donationForm = document.getElementById('paystack-donation-form');
   const amountBtns = document.querySelectorAll('.amount-btn');
   const customAmountInput = document.getElementById('custom-amount-input');
   const selectedAmountDisplay = document.getElementById('selected-amount-display');
@@ -98,10 +98,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const submitBtn = document.getElementById('donate-submit-btn');
       const originalText = submitBtn.innerHTML;
       submitBtn.disabled = true;
-      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting to Pesapal Secure Gateway...';
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting to Paystack Secure Checkout...';
 
       try {
-        const res = await fetch('/api/donations/pesapal-order', {
+        const res = await fetch('/api/donations/paystack-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
 
         if (data.success && data.redirect_url) {
-          showToast('Order generated! Redirecting to secure Pesapal payment...', 'success');
+          showToast('Order generated! Redirecting to secure Paystack checkout...', 'success');
           setTimeout(() => {
             window.location.href = data.redirect_url;
           }, 800);
@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
           submitBtn.innerHTML = originalText;
         }
       } catch (err) {
-        console.error('Pesapal donation submission error', err);
+        console.error('Paystack donation submission error', err);
         showToast('Could not reach the payment gateway. Please check your internet connection.', 'error');
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalText;
