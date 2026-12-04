@@ -250,9 +250,6 @@ async function loadProjects(container, category = 'all', search = '') {
 
     container.innerHTML = '';
     data.data.forEach(p => {
-      const target = parseFloat(p.target_amount) || 0;
-      const raised = parseFloat(p.raised_amount) || 0;
-      const percent = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
       const coverImage = p.cover_image || '/images/environment-conservation.jpeg';
       const categoryName = p.category_name || 'Community Outreach';
 
@@ -272,16 +269,6 @@ async function loadProjects(container, category = 'all', search = '') {
             <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}">${p.title}</a>
           </h3>
           <p class="project-desc">${p.short_description}</p>
-          
-          <div class="project-progress-wrap">
-            <div class="progress-labels">
-              <span>Raised: <strong>KES ${Number(raised).toLocaleString()}</strong></span>
-              <span>${percent}%</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width: ${percent}%;"></div>
-            </div>
-          </div>
 
           <div class="project-card-footer">
             <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}" class="btn btn-outline btn-sm">

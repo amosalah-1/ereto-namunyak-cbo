@@ -440,7 +440,7 @@ async function loadAnalytics() {
 // ==========================================================================
 async function loadAdminProjects() {
   const tbody = document.getElementById('admin-projects-tbody');
-  tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;"><i class="fas fa-spinner fa-spin"></i> Loading projects...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px;"><i class="fas fa-spinner fa-spin"></i> Loading projects...</td></tr>';
 
   try {
     const res = await fetch('/api/admin/projects');
@@ -448,7 +448,7 @@ async function loadAdminProjects() {
     if (!data.success) return;
 
     if (data.data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">No projects recorded yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px;">No projects recorded yet.</td></tr>';
       return;
     }
 
@@ -462,9 +462,6 @@ async function loadAdminProjects() {
           <div style="font-size: 0.8rem; color: #718096;">${escapeHtml(p.location)}</div>
         </td>
         <td>${escapeHtml(p.category_name || 'General')}</td>
-        <td>
-          <div>KES ${Number(p.raised_amount).toLocaleString()} / ${Number(p.target_amount).toLocaleString()}</div>
-        </td>
         <td><span class="status-pill ${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
         <td>
           <div style="display: flex; gap: 8px;">
@@ -475,7 +472,7 @@ async function loadAdminProjects() {
       </tr>
     `).join('');
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:red; text-align:center;">Failed to load: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="color:red; text-align:center;">Failed to load: ${err.message}</td></tr>`;
   }
 }
 
@@ -498,8 +495,6 @@ async function openEditProjectModal(id) {
     document.getElementById('project-title-input').value = p.title;
     document.getElementById('project-cat-select').value = p.category_id || 1;
     document.getElementById('project-location-input').value = p.location;
-    document.getElementById('project-target-input').value = p.target_amount;
-    document.getElementById('project-raised-input').value = p.raised_amount;
     document.getElementById('project-status-select').value = p.status;
     document.getElementById('project-featured-check').checked = p.featured == 1;
     document.getElementById('project-short-desc').value = p.short_description;
