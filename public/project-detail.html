@@ -153,10 +153,6 @@
         const startDate = safeText(p.start_date, 'Ongoing');
         document.title = `${String(p.title || 'Project')} | Ereto Namunyak CBO`;
 
-        const target = parseFloat(p.target_amount) || 0;
-        const raised = parseFloat(p.raised_amount) || 0;
-        const percent = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
-
         container.innerHTML = `
           <!-- Breadcrumb -->
           <div style="margin-bottom: 25px; font-size: 0.9rem; color: var(--text-muted);">
@@ -207,32 +203,6 @@
             <!-- Right: Funding Card & Donation CTA -->
             <div style="position: sticky; top: 100px;">
               <div class="donation-card" style="padding: 35px;">
-                <h3 style="margin-bottom: 8px;">Fundraising Progress</h3>
-                <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 24px;">Community Contribution Meter</p>
-
-                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px;">
-                  <div>
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">Raised</span>
-                    <div style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">
-                      KES ${Number(raised).toLocaleString()}
-                    </div>
-                  </div>
-                  <div style="text-align: right;">
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">Target Goal</span>
-                    <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-dark);">
-                      KES ${Number(target).toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-
-                <div class="progress-track" style="height: 12px; margin-bottom: 25px;">
-                  <div class="progress-fill" style="width: ${percent}%;"></div>
-                </div>
-
-                <div style="background: var(--primary-light); border-radius: var(--radius-md); padding: 16px; margin-bottom: 25px; font-size: 0.88rem; color: var(--primary-dark);">
-                  <i class="fas fa-check-circle"></i> <strong>100% of your donation</strong> directly finances procurement and local operations for this project.
-                </div>
-
                 <a href="/donate.html?project=${encodeURIComponent(p.id)}" class="btn btn-secondary btn-lg" style="width: 100%; margin-bottom: 15px;">
                   <i class="fas fa-heart"></i> Donate to this Project
                 </a>
