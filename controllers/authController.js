@@ -154,8 +154,17 @@ async function forgotPassword(req, res) {
       return res.status(400).json({ success: false, message: 'Email address is required.' });
     }
 
+    const smtpConfigured = [process.env.SMTP_HOST, process.env.SMTP_USER, process.env.SMTP_PASS]
+      .every(value => typeof value === 'string' && value.trim());
+    if (!smtpConfigured) {
+      return res.status(503).json({
+        success: false,
+        message: 'Password reset email is temporarily unavailable. Please contact the system administrator.'
+      });
+    }
+
     const cleanEmail = email.toLowerCase().trim();
-    const user = await db.getOne('SELECT id, name, email FROM admin_users WHERE email = $1 AND status = "active"', [cleanEmail]);
+    const user = await db.getOne("SELECT id, name, email FROM admin_users WHERE email = $1 AND status = 'active'", [cleanEmail]);
 
     if (!user) {
       // Return success anyway for security prevention of email enumeration
@@ -176,9 +185,8 @@ async function forgotPassword(req, res) {
       [user.id, tokenHash, expiresAt.toISOString()]
     );
 
-    const host = req.get('host');
-    const protocol = req.protocol;
-    const resetUrl = `${protocol}://${host}/admin/login?reset_token=${rawToken}`;
+    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    const resetUrl = `${baseUrl}/admin/login?reset_token=${rawToken}`;
 
     await mailer.sendPasswordResetEmail({
       email: user.email,

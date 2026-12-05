@@ -153,6 +153,7 @@ async function sendPasswordResetEmail({ email, name, resetUrl }) {
     return info;
   } catch (err) {
     console.error('[Mailer Error - Reset]', err.message);
+    throw err;
   }
 }
 

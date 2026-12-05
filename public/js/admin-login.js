@@ -121,14 +121,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
 
         if (alertElem) {
+          const succeeded = res.ok && data.success;
           alertElem.style.display = 'block';
+          alertElem.style.backgroundColor = succeeded ? '#DEF7EC' : '#FDE8E8';
+          alertElem.style.color = succeeded ? '#03543F' : '#9B1C1C';
           alertElem.textContent = data.message || 'If the address is registered, a reset link will be sent.';
         }
-        forgotForm.reset();
+        if (res.ok && data.success) forgotForm.reset();
       } catch (err) {
         if (alertElem) {
           alertElem.style.display = 'block';
-          alertElem.innerHTML = 'Error sending reset email. Try again.';
+          alertElem.style.backgroundColor = '#FDE8E8';
+          alertElem.style.color = '#9B1C1C';
+          alertElem.textContent = 'Error sending reset email. Try again.';
         }
       } finally {
         btn.disabled = false;
