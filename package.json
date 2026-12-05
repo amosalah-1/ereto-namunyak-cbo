@@ -8,7 +8,9 @@
     "dev": "node --watch server.js",
     "seed:admin": "node database/seedAdmin.js",
     "db:init": "node database/initDb.js",
-    "test:contact-replies": "node --test tests/contact-replies.test.js"
+    "test:contact-replies": "node --test tests/contact-replies.test.js",
+    "test": "node --test tests/contact-replies.test.js tests/settings-persistence.test.js",
+    "test:settings": "node --test tests/settings-persistence.test.js"
   },
   "keywords": [
     "ereto-namunyak",

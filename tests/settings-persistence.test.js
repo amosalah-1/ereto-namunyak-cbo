@@ -1,0 +1,72 @@
+/**
+ * Regression tests: admin changes must never be overwritten by startup seeding,
+ * and the settings endpoint must only store valid values.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+// A tiny in-memory stand-in for the database `query()` function.
+function createFakeDb() {
+  const state = { missionAreas: [], settings: new Map(), statements: [] };
+  const query = async (sql, params = []) => {
+    const text = sql.replace(/\s+/g, ' ').trim();
+    state.statements.push(text);
+
+    if (/^SELECT 1 AS found FROM website_settings/i.test(text)) {
+      return { rows: state.settings.has(params[0]) ? [{ found: 1 }] : [] };
+    }
+    if (/^SELECT COUNT\(\*\) AS total FROM mission_areas/i.test(text)) {
+      return { rows: [{ total: String(state.missionAreas.length) }] };
+    }
+    if (/^INSERT INTO mission_areas/i.test(text)) {
+      state.missionAreas.push({ title: params[0] });
+      return { rows: [], rowCount: 1 };
+    }
+    if (/^INSERT INTO website_settings/i.test(text)) {
+      state.settings.set(params[0], params[1]);
+      return { rows: [], rowCount: 1 };
+    }
+    throw new Error(`Unexpected SQL in test: ${text}`);
+  };
+  return { state, query };
+}
+
+const { syncMissionAreas } = require(path.join('..', 'config', 'seedRunner'));
+
+test('seeds default mission pillars into an empty, never-seeded database', async () => {
+  const fake = createFakeDb();
+  await syncMissionAreas(fake.query);
+  assert.equal(fake.state.missionAreas.length, 6);
+  assert.ok(fake.state.settings.has('system_mission_areas_seeded'));
+});
+
+test('never deletes or re-seeds mission pillars on later startups', async () => {
+  const fake = createFakeDb();
+  await syncMissionAreas(fake.query);
+
+  // The admin edits the list: removes everything and adds one custom pillar.
+  fake.state.missionAreas = [{ title: 'My custom pillar' }];
+
+  // Simulate several cold starts.
+  for (let i = 0; i < 3; i++) await syncMissionAreas(fake.query);
+
+  assert.deepEqual(fake.state.missionAreas, [{ title: 'My custom pillar' }]);
+  assert.ok(!fake.state.statements.some(sql => /^DELETE/i.test(sql)), 'seeding must never issue DELETE');
+});
+
+test('an existing site with pillars is left untouched and only gets the marker', async () => {
+  const fake = createFakeDb();
+  fake.state.missionAreas = [{ title: 'Edited by admin' }];
+  await syncMissionAreas(fake.query);
+  assert.deepEqual(fake.state.missionAreas, [{ title: 'Edited by admin' }]);
+  assert.ok(fake.state.settings.has('system_mission_areas_seeded'));
+});
+
+test('an admin who deletes every pillar does not get the defaults back', async () => {
+  const fake = createFakeDb();
+  await syncMissionAreas(fake.query);
+  fake.state.missionAreas = [];
+  await syncMissionAreas(fake.query);
+  assert.equal(fake.state.missionAreas.length, 0);
+});

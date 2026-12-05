@@ -237,27 +237,8 @@ async function runLocalSeed(query) {
   }
 
   // 5. Mission Areas
-  const missionAreas = [
-    ['Church Empowerment Programs', 'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.', 'fa-church', '/images/church-2.jpeg', 1],
-    ['Gender Equality', 'Promoting equal rights, representation, opportunity, and dignity for women, men, girls, and boys.', 'fa-scale-balanced', '/images/women-empowerment.jpeg', 2],
-    ['Persons With Special Needs Empowerment Programs', 'Advancing inclusion, dignity, mobility support, rehabilitation, and equal opportunities for persons with special needs.', 'fa-wheelchair', '/images/pwsn-support.jpeg', 3],
-    ['Environmental Conservation and Climate Change Initiatives', 'Protecting natural ecosystems, restoring biodiversity, planting indigenous trees, and strengthening community climate resilience.', 'fa-seedling', '/images/environment-4.jpeg', 4],
-    ['Education and Youth Empowerment Programs', 'Expanding access to education, scholarships, vocational skills, digital literacy, leadership, and youth opportunities.', 'fa-graduation-cap', '/images/education-2.jpeg', 5],
-    ['Women Empowerment Programs', 'Supporting women through leadership, financial literacy, cooperative enterprise, skills development, and economic independence.', 'fa-female', '/images/women-empowerment.jpeg', 6]
-  ];
-
-  await query('DELETE FROM mission_areas');
-  for (const m of missionAreas) {
-    try {
-      await query(`
-        INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active)
-        SELECT $1, $2, $3, $4, $5, 1
-        WHERE NOT EXISTS (
-          SELECT 1 FROM mission_areas WHERE LOWER(title) = LOWER($1)
-        )
-      `, m);
-    } catch (_) {}
-  }
+  // Seed mission pillars once only; admin edits/deletions must never be overwritten.
+  await syncMissionAreas(query);
 
   // 6. Gallery
   const galleryItems = [
@@ -461,6 +442,18 @@ async function runLocalSeed(query) {
   }
 }
 
+const MISSION_SEED_MARKER = 'system_mission_areas_seeded';
+
+/**
+ * Seeds the default mission pillars ONE time only.
+ *
+ * Previously this ran `DELETE FROM mission_areas` on every server start (every
+ * cold start on Vercel), which wiped every edit, addition and deletion the admin
+ * made on the dashboard. Now:
+ *  - if the seed marker exists, nothing is touched, ever;
+ *  - if the table already has rows (existing site), it only records the marker;
+ *  - only a completely empty, never-seeded database receives the defaults.
+ */
 async function syncMissionAreas(query) {
   const missionAreas = [
     ['Church Empowerment Programs', 'Strengthening church communities through faith-based leadership, fellowship, service, and grassroots empowerment.', 'fa-church', '/images/church-2.jpeg', 1],
@@ -471,13 +464,27 @@ async function syncMissionAreas(query) {
     ['Women Empowerment Programs', 'Supporting women through leadership, financial literacy, cooperative enterprise, skills development, and economic independence.', 'fa-female', '/images/women-empowerment.jpeg', 6]
   ];
 
-  await query('DELETE FROM mission_areas');
-  for (const mission of missionAreas) {
-    await query(`
-      INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active)
-      VALUES ($1, $2, $3, $4, $5, TRUE)
-    `, mission);
+  const marker = await query('SELECT 1 AS found FROM website_settings WHERE setting_key = $1', [MISSION_SEED_MARKER]);
+  if (marker.rows && marker.rows.length > 0) return;
+
+  const existing = await query('SELECT COUNT(*) AS total FROM mission_areas');
+  const total = parseInt(existing.rows[0].total, 10) || 0;
+
+  if (total === 0) {
+    for (const mission of missionAreas) {
+      await query(`
+        INSERT INTO mission_areas (title, description, icon, image_url, display_order, is_active)
+        VALUES ($1, $2, $3, $4, $5, TRUE)
+      `, mission);
+    }
   }
+
+  await query(
+    `INSERT INTO website_settings (setting_key, setting_value, category, description)
+     VALUES ($1, $2, 'system', 'Internal flag: default mission pillars have been seeded')
+     ON CONFLICT (setting_key) DO NOTHING`,
+    [MISSION_SEED_MARKER, 'true']
+  );
 }
 
 module.exports = { runLocalSeed, syncMissionAreas };

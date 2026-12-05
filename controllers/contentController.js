@@ -402,40 +402,82 @@ async function deleteGalleryItem(req, res) {
 // ==========================================
 // WEBSITE SETTINGS
 // ==========================================
+
+// Settings the admin dashboard is allowed to write, with their category.
+const EDITABLE_SETTINGS = {
+  site_name: 'general',
+  site_tagline: 'general',
+  reg_number: 'general',
+  contact_email: 'contact',
+  contact_phone: 'contact',
+  contact_address: 'contact',
+  hero_title: 'homepage',
+  hero_subtitle: 'homepage',
+  stats_trees: 'stats',
+  stats_students: 'stats',
+  stats_women: 'stats',
+  stats_pwsn: 'stats'
+};
+
 async function getSettings(req, res) {
   try {
     const result = await db.query('SELECT setting_key, setting_value, category, description FROM website_settings');
     const settingsMap = {};
-    result.rows.forEach(r => {
+    const rows = result.rows.filter(r => !String(r.setting_key).startsWith('system_'));
+    rows.forEach(r => {
       settingsMap[r.setting_key] = r.setting_value;
     });
-    return res.json({ success: true, data: settingsMap, raw: result.rows });
+    // Settings must always reflect the latest saved values (never a cached copy).
+    res.set('Cache-Control', 'no-store');
+    return res.json({ success: true, data: settingsMap, raw: rows });
   } catch (err) {
+    console.error('[Get Settings Error]', err);
     return res.status(500).json({ success: false, message: 'Failed to retrieve website settings.' });
   }
 }
 
 async function updateSettings(req, res) {
   try {
-    const settings = req.body;
-    for (const [key, value] of Object.entries(settings)) {
-      await db.query(
-        `INSERT INTO website_settings (setting_key, setting_value, updated_at)
-         VALUES ($1, $2, CURRENT_TIMESTAMP)
-         ON CONFLICT (setting_key) DO UPDATE SET setting_value = $2, updated_at = CURRENT_TIMESTAMP`,
-        [key, String(value)]
-      );
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const entries = [];
+    for (const [key, value] of Object.entries(body)) {
+      // Ignore unknown keys and missing values so a partial save can never blank or corrupt a setting.
+      if (!Object.prototype.hasOwnProperty.call(EDITABLE_SETTINGS, key)) continue;
+      if (value === undefined || value === null) continue;
+      entries.push([key, String(value).trim()]);
     }
+
+    if (entries.length === 0) {
+      return res.status(400).json({ success: false, message: 'No valid settings were provided.' });
+    }
+
+    // One atomic statement: either every setting is saved or none are.
+    const params = [];
+    const tuples = entries.map(([key, value], i) => {
+      params.push(key, value, EDITABLE_SETTINGS[key]);
+      const n = i * 3;
+      return `($${n + 1}, $${n + 2}, $${n + 3}, CURRENT_TIMESTAMP)`;
+    });
+    await db.query(
+      `INSERT INTO website_settings (setting_key, setting_value, category, updated_at)
+       VALUES ${tuples.join(', ')}
+       ON CONFLICT (setting_key) DO UPDATE
+         SET setting_value = EXCLUDED.setting_value, updated_at = CURRENT_TIMESTAMP`,
+      params
+    );
+
     await db.logActivity({
       userId: req.session.adminUser?.id,
       userEmail: req.session.adminUser?.email,
       action: 'SETTINGS_UPDATED',
       entity: 'website_settings',
-      details: 'Updated global website settings',
+      details: `Updated website settings: ${entries.map(e => e[0]).join(', ')}`,
       ipAddress: req.ip
     });
+    res.set('Cache-Control', 'no-store');
     return res.json({ success: true, message: 'Website settings saved successfully.' });
   } catch (err) {
+    console.error('[Update Settings Error]', err);
     return res.status(500).json({ success: false, message: 'Failed to update website settings.' });
   }
 }

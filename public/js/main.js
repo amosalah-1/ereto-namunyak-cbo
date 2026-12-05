@@ -4,6 +4,23 @@
  * gallery lightbox, and site-wide interactivity.
  */
 
+// Escape admin-entered text before it is placed into innerHTML templates.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+// Only allow http(s) and site-relative URLs for images/links coming from the database.
+function safeUrl(value, fallback = '') {
+  const url = String(value ?? '').trim();
+  return /^(https?:\/\/|\/(?!\/))/i.test(url) ? url : fallback;
+}
+
 // Global Toast Notification Helper
 function showToast(message, type = 'success') {
   let container = document.querySelector('.toast-container');
@@ -85,10 +102,54 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 4. Load Website Settings (Dynamic phone, email, stats)
+  // 4. Load Website Settings (Dynamic phone, email, hero text, stats)
+  function normalizePhoneDigits(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.startsWith('254')) return digits;
+    if (digits.startsWith('0')) return '254' + digits.slice(1);
+    return digits;
+  }
+
+  function setHeroTitle(el, value) {
+    // Keep the highlighted "Dignity" styling when the saved title contains that word.
+    el.textContent = '';
+    const match = /dignity/i.exec(value);
+    if (!match) {
+      el.textContent = value;
+      return;
+    }
+    const highlight = document.createElement('span');
+    highlight.className = 'highlight';
+    highlight.textContent = match[0];
+    el.append(
+      document.createTextNode(value.slice(0, match.index)),
+      highlight,
+      document.createTextNode(value.slice(match.index + match[0].length))
+    );
+  }
+
+  function applySettingToElement(el, key, value) {
+    if (key === 'hero_title') {
+      setHeroTitle(el, value);
+    } else {
+      el.textContent = value;
+    }
+
+    // Keep link targets in sync with the displayed phone number / email.
+    if (el.tagName === 'A') {
+      if (key === 'contact_email') {
+        el.setAttribute('href', `mailto:${value}`);
+      } else if (key === 'contact_phone') {
+        const digits = normalizePhoneDigits(value);
+        const href = el.getAttribute('href') || '';
+        el.setAttribute('href', href.startsWith('tel:') ? `tel:+${digits}` : `https://wa.me/${digits}`);
+      }
+    }
+  }
+
   async function loadDynamicSettings() {
     try {
-      const res = await fetch('/api/settings');
+      const res = await fetch('/api/settings', { cache: 'no-store' });
       const data = await res.json();
       if (data.success && data.data) {
         const s = data.data;
@@ -96,28 +157,21 @@ document.addEventListener('DOMContentLoaded', () => {
         // Apply dynamically to elements with data-setting attribute
         document.querySelectorAll('[data-setting]').forEach(el => {
           const key = el.getAttribute('data-setting');
-          if (s[key]) {
-            el.innerText = s[key];
+          const value = s[key];
+          if (value !== undefined && value !== null && String(value).trim() !== '') {
+            applySettingToElement(el, key, String(value).trim());
           }
         });
 
         // Update stats if present on homepage
-        if (s.stats_trees) {
-          const el = document.getElementById('stat-trees');
-          if (el) el.setAttribute('data-target', s.stats_trees);
-        }
-        if (s.stats_students) {
-          const el = document.getElementById('stat-students');
-          if (el) el.setAttribute('data-target', s.stats_students);
-        }
-        if (s.stats_women) {
-          const el = document.getElementById('stat-women');
-          if (el) el.setAttribute('data-target', s.stats_women);
-        }
-        if (s.stats_pwsn) {
-          const el = document.getElementById('stat-pwsn');
-          if (el) el.setAttribute('data-target', s.stats_pwsn);
-        }
+        [['stats_trees', 'stat-trees'], ['stats_students', 'stat-students'],
+         ['stats_women', 'stat-women'], ['stats_pwsn', 'stat-pwsn']].forEach(([key, id]) => {
+          const el = document.getElementById(id);
+          const value = s[key];
+          if (el && value !== undefined && value !== null && String(value).trim() !== '') {
+            el.setAttribute('data-target', String(value).trim());
+          }
+        });
 
         if (window.initGsapCounters) {
           window.initGsapCounters();
@@ -257,18 +311,18 @@ async function loadProjects(container, category = 'all', search = '') {
       card.className = 'project-card';
       card.innerHTML = `
         <div class="project-card-image">
-          <img src="${coverImage}" alt="${p.title}" loading="lazy">
-          <span class="project-badge-cat">${categoryName}</span>
+          <img src="${escapeHtml(safeUrl(coverImage, '/images/environment-conservation.jpeg'))}" alt="${escapeHtml(p.title)}" loading="lazy">
+          <span class="project-badge-cat">${escapeHtml(categoryName)}</span>
         </div>
         <div class="project-card-body">
           <div class="project-location">
             <i class="fas fa-map-marker-alt" style="color: var(--primary);"></i>
-            <span>${p.location}</span>
+            <span>${escapeHtml(p.location)}</span>
           </div>
           <h3 class="project-title">
-            <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}">${p.title}</a>
+            <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
           </h3>
-          <p class="project-desc">${p.short_description}</p>
+          <p class="project-desc">${escapeHtml(p.short_description)}</p>
 
           <div class="project-card-footer">
             <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}" class="btn btn-outline btn-sm">
@@ -284,7 +338,7 @@ async function loadProjects(container, category = 'all', search = '') {
     });
   } catch (err) {
     if (container.dataset.requestId === requestId) {
-      container.innerHTML = `<p style="color: red; text-align: center;">Failed to load projects: ${err.message}</p>`;
+      container.innerHTML = `<p style="color: red; text-align: center;">Failed to load projects: ${escapeHtml(err.message)}</p>`;
     }
   }
 }
@@ -304,15 +358,16 @@ async function loadMissionPillars(container) {
 
   const renderPillars = (pillars) => {
     container.innerHTML = '';
-    pillars.slice(0, 6).forEach(m => {
+    const limit = parseInt(container.getAttribute('data-limit'), 10);
+    (limit > 0 ? pillars.slice(0, limit) : pillars).forEach(m => {
       const card = document.createElement('div');
       card.className = 'pillar-card';
       card.innerHTML = `
         <div class="pillar-icon-box">
-          <i class="fas ${m.icon || 'fa-seedling'}"></i>
+          <i class="fas ${escapeHtml(String(m.icon || 'fa-seedling').replace(/[^a-z0-9 _-]/gi, ''))}"></i>
         </div>
-        <h3 class="pillar-title">${m.title}</h3>
-        <p class="pillar-text">${m.description}</p>
+        <h3 class="pillar-title">${escapeHtml(m.title)}</h3>
+        <p class="pillar-text">${escapeHtml(m.description)}</p>
       `;
       container.appendChild(card);
     });
@@ -325,8 +380,14 @@ async function loadMissionPillars(container) {
       return;
     }
     const data = await res.json();
-    if (!data.success || !Array.isArray(data.data) || data.data.length === 0) {
+    if (!data.success || !Array.isArray(data.data)) {
       renderPillars(fallbackPillars);
+      return;
+    }
+    // A successful but empty response means the admin removed/hid every pillar:
+    // respect that instead of silently re-showing the built-in defaults.
+    if (data.data.length === 0) {
+      container.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">Our programme areas will be published here soon.</p>';
       return;
     }
     renderPillars(data.data);
@@ -386,15 +447,15 @@ async function loadTeam(container) {
         card.className = 'team-card';
         card.innerHTML = `
           <div class="team-photo-wrap">
-            <img src="${member.photo_url || '/images/peter-shuel-founder.jpeg'}" alt="${member.name}" loading="lazy"
+            <img src="${escapeHtml(safeUrl(member.photo_url, '/images/peter-shuel-founder.jpeg'))}" alt="${escapeHtml(member.name)}" loading="lazy"
               onerror="this.onerror=null;this.src='/images/peter-shuel-founder.jpeg';">
           </div>
           <div class="team-body">
-            <h3 class="team-name">${member.name}</h3>
-            <p class="team-role">${member.role}</p>
-            <p class="team-bio">${member.bio || ''}</p>
+            <h3 class="team-name">${escapeHtml(member.name)}</h3>
+            <p class="team-role">${escapeHtml(member.role)}</p>
+            <p class="team-bio">${escapeHtml(member.bio || '')}</p>
             <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">
-              ${member.email ? `<a href="mailto:${member.email}" style="color: var(--primary);"><i class="fas fa-envelope"></i> ${member.email}</a>` : ''}
+              ${member.email ? `<a href="mailto:${escapeHtml(member.email)}" style="color: var(--primary);"><i class="fas fa-envelope"></i> ${escapeHtml(member.email)}</a>` : ''}
             </div>
           </div>
         `;
@@ -439,6 +500,10 @@ async function loadNews(container) {
     if (!data.success || !data.data) return;
 
     container.innerHTML = '';
+    if (data.data.length === 0) {
+      container.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">No news stories have been published yet.</p>';
+      return;
+    }
     data.data.forEach(n => {
       const dateStr = new Date(n.published_at || n.created_at).toLocaleDateString('en-KE', {
         year: 'numeric',
@@ -450,14 +515,14 @@ async function loadNews(container) {
       card.id = n.slug;
       card.innerHTML = `
         <div class="project-card-image" style="height: 200px;">
-          <img src="${n.cover_image || '/images/environment-conservation.jpeg'}" alt="${n.title}" loading="lazy">
+          <img src="${escapeHtml(safeUrl(n.cover_image, '/images/environment-conservation.jpeg'))}" alt="${escapeHtml(n.title)}" loading="lazy">
         </div>
         <div class="project-card-body">
-          <span style="font-size: 0.8rem; color: var(--text-muted);"><i class="far fa-calendar-alt"></i> ${dateStr} &bull; ${n.author || 'Ereto'}</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted);"><i class="far fa-calendar-alt"></i> ${escapeHtml(dateStr)} &bull; ${escapeHtml(n.author || 'Ereto')}</span>
           <h3 class="project-title" style="margin-top: 8px; font-size: 1.15rem;">
-            <a href="/news.html#${encodeURIComponent(n.slug)}">${n.title}</a>
+            <a href="/news.html#${encodeURIComponent(n.slug)}">${escapeHtml(n.title)}</a>
           </h3>
-          <p class="project-desc">${n.summary}</p>
+          <p class="project-desc">${escapeHtml(n.summary)}</p>
           <div class="project-card-footer" style="padding-top: 12px;">
             <a href="/news.html#${encodeURIComponent(n.slug)}" class="btn btn-outline btn-sm">
               Read Story <i class="fas fa-arrow-right"></i>
@@ -490,21 +555,25 @@ async function loadEvents(container) {
     if (!data.success || !data.data) return;
 
     container.innerHTML = '';
+    if (data.data.length === 0) {
+      container.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">No upcoming events right now. Please check back soon.</p>';
+      return;
+    }
     data.data.forEach(e => {
       const card = document.createElement('div');
       card.className = 'pillar-card';
       card.style.borderLeft = '4px solid var(--secondary)';
       card.innerHTML = `
         <div style="display: flex; gap: 14px; margin-bottom: 12px; font-size: 0.85rem; color: var(--primary); font-weight: 700;">
-          <span><i class="far fa-calendar"></i> ${e.event_date}</span>
-          <span><i class="far fa-clock"></i> ${e.event_time || ''}</span>
+          <span><i class="far fa-calendar"></i> ${escapeHtml(e.event_date)}</span>
+          <span><i class="far fa-clock"></i> ${escapeHtml(e.event_time || '')}</span>
         </div>
-        <h3 class="pillar-title" style="font-size: 1.25rem;">${e.title}</h3>
-        <p class="pillar-text" style="margin-bottom: 16px;">${e.description}</p>
+        <h3 class="pillar-title" style="font-size: 1.25rem;">${escapeHtml(e.title)}</h3>
+        <p class="pillar-text" style="margin-bottom: 16px;">${escapeHtml(e.description)}</p>
         <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 18px;">
-          <i class="fas fa-map-marker-alt" style="color: var(--primary);"></i> ${e.location}
+          <i class="fas fa-map-marker-alt" style="color: var(--primary);"></i> ${escapeHtml(e.location)}
         </div>
-        <a href="${e.registration_link || '/join.html'}" class="btn btn-primary btn-sm">Register / RSVP</a>
+        <a href="${escapeHtml(safeUrl(e.registration_link, '/join.html'))}" class="btn btn-primary btn-sm">Register / RSVP</a>
       `;
       container.appendChild(card);
     });
@@ -519,13 +588,17 @@ async function loadEvents(container) {
 async function loadGallery(container, category = 'all', skip = 0) {
   try {
     let url = '/api/gallery';
-    if (category && category !== 'all') url += `?category=${category}`;
+    if (category && category !== 'all') url += `?category=${encodeURIComponent(category)}`;
 
     const res = await fetch(url);
     const data = await res.json();
     if (!data.success || !data.data) return;
 
     container.innerHTML = '';
+    if (data.data.length === 0) {
+      container.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">No photos have been added to this gallery yet.</p>';
+      return;
+    }
     data.data.slice(skip).forEach(g => {
       const item = document.createElement('div');
       item.className = 'gallery-item';
@@ -533,10 +606,10 @@ async function loadGallery(container, category = 'all', skip = 0) {
       item.setAttribute('data-title', g.title);
       item.setAttribute('data-desc', g.description || '');
       item.innerHTML = `
-        <img src="${g.image_url}" alt="${g.title}" loading="lazy">
+        <img src="${escapeHtml(safeUrl(g.image_url, '/images/environment-conservation.jpeg'))}" alt="${escapeHtml(g.title)}" loading="lazy">
         <div class="gallery-overlay">
-          <h4>${g.title}</h4>
-          <p>${g.category || 'Community'}</p>
+          <h4>${escapeHtml(g.title)}</h4>
+          <p>${escapeHtml(g.category || 'Community')}</p>
         </div>
       `;
       container.appendChild(item);

@@ -134,6 +134,13 @@ const pagesRouter = require('./routes/pages');
 const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 
+// API responses are dynamic: never let browsers or CDNs cache them, otherwise
+// saved admin changes can appear to "revert" on the public site.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 app.use('/', pagesRouter);
 app.use('/api', apiRouter);
 app.use('/api/admin', adminRouter);

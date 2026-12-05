@@ -2,8 +2,85 @@
  * Ereto Namunyak CBO - GSAP Animations & ScrollTrigger Integrations
  */
 
+// -------------------------------------------------------------------------
+// Animated counters (35,000+, 480+, 350+, ...)
+//
+// Safe to call repeatedly: it is called once on load with the HTML defaults and
+// again when the saved website settings arrive from the API. Each element keeps
+// ONE trigger/tween, so the old default value can no longer race the saved value
+// and overwrite it. If GSAP is unavailable the final numbers are shown directly.
+// -------------------------------------------------------------------------
+const counterState = new WeakMap();
+
+function parseCounterTarget(raw) {
+  const digits = String(raw || '').match(/\d+/g);
+  if (!digits) return null;
+  return {
+    value: parseInt(digits.join(''), 10),
+    suffix: String(raw).replace(/[0-9,\s]/g, '')
+  };
+}
+
+function formatCounter(target, current) {
+  return Math.floor(current).toLocaleString('en-US') + target.suffix;
+}
+
+function initCounters() {
+  const hasScrollTrigger = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
+
+  document.querySelectorAll('.stat-number').forEach(el => {
+    const target = parseCounterTarget(el.getAttribute('data-target') || el.textContent);
+    if (!target) return;
+
+    let state = counterState.get(el);
+    if (!state) {
+      state = { played: false, trigger: null, tween: null, target };
+      counterState.set(el, state);
+    }
+    state.target = target;
+
+    // Already animated (or no animation library): show the latest value immediately.
+    if (state.played || !hasScrollTrigger) {
+      if (state.tween) state.tween.kill();
+      state.tween = null;
+      state.played = true;
+      el.textContent = formatCounter(target, target.value);
+      return;
+    }
+
+    // Not animated yet: replace any previous trigger so only the latest value plays.
+    if (state.trigger) state.trigger.kill();
+    state.trigger = ScrollTrigger.create({
+      trigger: el,
+      start: 'top 85%',
+      once: true,
+      onEnter: () => {
+        state.played = true;
+        const counter = { value: 0 };
+        state.tween = gsap.to(counter, {
+          value: state.target.value,
+          duration: 2.2,
+          ease: 'power2.out',
+          onUpdate: () => {
+            el.textContent = formatCounter(state.target, counter.value);
+          },
+          onComplete: () => {
+            el.textContent = formatCounter(state.target, state.target.value);
+          }
+        });
+      }
+    });
+  });
+}
+
+// Expose re-init for dynamic content (called by main.js after settings load)
+window.initGsapCounters = initCounters;
+
 document.addEventListener('DOMContentLoaded', () => {
-  if (typeof gsap === 'undefined') return;
+  if (typeof gsap === 'undefined') {
+    initCounters();
+    return;
+  }
 
   // Register ScrollTrigger if available
   if (typeof ScrollTrigger !== 'undefined') {
@@ -21,44 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
           .from('.hero-impact-pill', { scale: 0.9, opacity: 0, duration: 0.5 }, '-=0.3');
   }
 
-  // 2. Animated Numerical Counters (35,000+, 480+, 350+, etc.)
-  function initCounters() {
-    const statElements = document.querySelectorAll('.stat-number');
-    statElements.forEach(el => {
-      const rawText = el.getAttribute('data-target') || el.innerText;
-      const numMatch = rawText.match(/\d+/g);
-      if (!numMatch) return;
-
-      const targetValue = parseInt(numMatch.join(''), 10);
-      const suffix = rawText.replace(/[0-9,]/g, '');
-
-      if (typeof ScrollTrigger !== 'undefined') {
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 85%',
-          once: true,
-          onEnter: () => {
-            gsap.fromTo(el, 
-              { innerText: 0 },
-              {
-                innerText: targetValue,
-                duration: 2.2,
-                ease: 'power2.out',
-                snap: { innerText: 1 },
-                onUpdate: function() {
-                  el.innerText = Math.floor(el.innerText).toLocaleString() + suffix;
-                }
-              }
-            );
-          }
-        });
-      }
-    });
-  }
+  // 2. Animated Numerical Counters
   initCounters();
-
-  // Expose re-init for dynamic content
-  window.initGsapCounters = initCounters;
 
   // 3. Staggered Scroll Triggers for Elements
   if (typeof ScrollTrigger !== 'undefined') {
