@@ -4,6 +4,7 @@
  */
 
 const nodemailer = require('nodemailer');
+const db = require('./db');
 
 let transporter = null;
 
@@ -44,13 +45,17 @@ const BRAND_HEADER = `
   </div>
 `;
 
-const BRAND_FOOTER = `
-  <div style="background-color: #F8FAF9; padding: 20px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px; color: #666; border-top: 1px solid #E8F5E9;">
-    <p style="margin: 0 0 6px;">Ereto Namunyak Community-Based Organization</p>
-    <p style="margin: 0 0 6px;">P.O. Box 128 - 01100, Kajiado Central, Kenya &bull; Tel: 0719584657</p>
-    <p style="margin: 0; color: #999;">Official Reg: CBO/KJD/2022/0488</p>
-  </div>
-`;
+const DEFAULT_CONTACT_ADDRESS = 'P.O. Box 128 - 01100, Kajiado Central, Kenya';
+
+function getBrandFooter(contactAddress = DEFAULT_CONTACT_ADDRESS) {
+  return `
+    <div style="background-color: #F8FAF9; padding: 20px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px; color: #666; border-top: 1px solid #E8F5E9;">
+      <p style="margin: 0 0 6px;">Ereto Namunyak Community-Based Organization</p>
+      <p style="margin: 0 0 6px;">${escapeEmailHtml(contactAddress)} &bull; Tel: 0719584657</p>
+      <p style="margin: 0; color: #999;">Official Reg: CBO/KJD/2022/0488</p>
+    </div>
+  `;
+}
 
 /**
  * Send Donation Confirmation Receipt
@@ -93,7 +98,7 @@ async function sendDonationReceipt({ donorName, donorEmail, amount, currency, me
         <p style="font-size: 14px; color: #4a5568;">Your contribution directly funds education scholarships, indigenous tree planting, women economic empowerment, and mobility support for persons with special needs.</p>
         <p style="margin-top: 25px;">With deepest gratitude,<br><strong>Peter Shuel</strong><br>Founder & Executive Patron, Ereto Namunyak CBO</p>
       </div>
-      ${BRAND_FOOTER}
+      ${getBrandFooter()}
     </div>
   `;
 
@@ -116,6 +121,11 @@ async function sendDonationReceipt({ donorName, donorEmail, amount, currency, me
  */
 async function sendPasswordResetEmail({ email, name, resetUrl }) {
   const mail = getTransporter();
+  const addressSetting = await db.getOne(
+    'SELECT setting_value FROM website_settings WHERE setting_key = $1',
+    ['contact_address']
+  );
+  const footer = getBrandFooter(addressSetting?.setting_value || DEFAULT_CONTACT_ADDRESS);
   const html = `
     <div style="max-width: 600px; margin: 0 auto; font-family: 'Helvetica Neue', Arial, sans-serif; background: #ffffff; border: 1px solid #e1e7e4; border-radius: 8px; overflow: hidden;">
       ${BRAND_HEADER}
@@ -138,7 +148,7 @@ async function sendPasswordResetEmail({ email, name, resetUrl }) {
           This link will expire in 1 hour. If you did not request this password reset, please notify the Super Administrator immediately.
         </p>
       </div>
-      ${BRAND_FOOTER}
+      ${footer}
     </div>
   `;
 
@@ -181,7 +191,7 @@ async function sendApplicationConfirmation({ type, fullName, email }) {
 
         <p>Warm regards,<br><strong>Felix Siatoi</strong><br>Executive Coordinator, Ereto Namunyak CBO</p>
       </div>
-      ${BRAND_FOOTER}
+      ${getBrandFooter()}
     </div>
   `;
 
@@ -248,7 +258,7 @@ async function sendContactReply({ recipientName, recipientEmail, subject, origin
           <p style="font-size: 13px; color: #666;"><strong>Your original inquiry:</strong></p>
           <div style="font-size: 13px; color: #666;">${safeOriginalMessage}</div>
         </div>
-        ${BRAND_FOOTER}
+        ${getBrandFooter()}
       </div>
     `
   });
