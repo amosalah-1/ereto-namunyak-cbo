@@ -147,13 +147,14 @@ async function submitNewsletter(req, res) {
     const cleanEmail = email.toLowerCase().trim();
     await db.query(
       `INSERT INTO newsletter_subscribers (email, is_active)
-       VALUES ($1, 1)
+       VALUES ($1, TRUE)
        ON CONFLICT (email) DO UPDATE SET is_active = true`,
       [cleanEmail]
     );
 
     return res.json({ success: true, message: 'Thank you for subscribing to Ereto Namunyak updates!' });
   } catch (err) {
+    console.error('[Submit Newsletter Error]', err);
     return res.status(500).json({ success: false, message: 'Could not subscribe email.' });
   }
 }
