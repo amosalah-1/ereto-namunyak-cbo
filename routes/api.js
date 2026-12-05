@@ -44,7 +44,7 @@ router.get('/news', contentController.getPublicNews);
 router.get('/news/:slug', contentController.getNewsBySlug);
 router.get('/events', contentController.getPublicEvents);
 router.get('/gallery', contentController.getPublicGallery);
-router.get('/settings', contentController.getSettings);
+router.get('/settings', contentController.getPublicSettings);
 
 // -------------------------------------------------------------
 // Forms (Membership, Volunteer, Contact, Newsletter)

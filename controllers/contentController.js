@@ -420,10 +420,21 @@ const EDITABLE_SETTINGS = {
 };
 
 async function getSettings(req, res) {
+  return respondWithSettings(req, res, true);
+}
+
+async function getPublicSettings(req, res) {
+  return respondWithSettings(req, res, false);
+}
+
+async function respondWithSettings(req, res, includeRegistrationNumber) {
   try {
     const result = await db.query('SELECT setting_key, setting_value, category, description FROM website_settings');
     const settingsMap = {};
-    const rows = result.rows.filter(r => !String(r.setting_key).startsWith('system_'));
+    const rows = result.rows.filter(r =>
+      !String(r.setting_key).startsWith('system_') &&
+      (includeRegistrationNumber || r.setting_key !== 'reg_number')
+    );
     rows.forEach(r => {
       settingsMap[r.setting_key] = r.setting_value;
     });
@@ -505,5 +516,6 @@ module.exports = {
   updateGalleryItem,
   deleteGalleryItem,
   getSettings,
+  getPublicSettings,
   updateSettings
 };
