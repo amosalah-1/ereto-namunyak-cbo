@@ -1260,7 +1260,6 @@ async function loadAdminSettings() {
     if (document.getElementById('setting-stat-trees')) document.getElementById('setting-stat-trees').value = s.stats_trees || '';
     if (document.getElementById('setting-stat-students')) document.getElementById('setting-stat-students').value = s.stats_students || '';
     if (document.getElementById('setting-stat-women')) document.getElementById('setting-stat-women').value = s.stats_women || '';
-    if (document.getElementById('setting-stat-pwsn')) document.getElementById('setting-stat-pwsn').value = s.stats_pwsn || '';
   } catch (err) {
     console.error(err);
   }
@@ -1279,8 +1278,7 @@ async function saveAdminSettings(e) {
     hero_subtitle: document.getElementById('setting-hero-desc')?.value,
     stats_trees: document.getElementById('setting-stat-trees')?.value,
     stats_students: document.getElementById('setting-stat-students')?.value,
-    stats_women: document.getElementById('setting-stat-women')?.value,
-    stats_pwsn: document.getElementById('setting-stat-pwsn')?.value
+    stats_women: document.getElementById('setting-stat-women')?.value
   };
 
   try {

@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Update stats if present on homepage
         [['stats_trees', 'stat-trees'], ['stats_students', 'stat-students'],
-         ['stats_women', 'stat-women'], ['stats_pwsn', 'stat-pwsn']].forEach(([key, id]) => {
+         ['stats_women', 'stat-women']].forEach(([key, id]) => {
           const el = document.getElementById(id);
           const value = s[key];
           if (el && value !== undefined && value !== null && String(value).trim() !== '') {
