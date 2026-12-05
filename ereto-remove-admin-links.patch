@@ -1,0 +1,163 @@
+From 90afae70d1c88c7e4572717c0808de0df44668fd Mon Sep 17 00:00:00 2001
+From: Fix <fixes@example.com>
+Date: Sat, 5 Dec 2026 19:52:12 +0000
+Subject: [PATCH] Remove public admin links; admin is reached by bookmarking
+ /admin
+
+Removes the Admin link from the footer of all public pages, the homepage
+'Staff & Admin Login' footer link and the mobile drawer 'Admin Portal' button.
+Routes (/admin, /admin/login, /admin/dashboard) and their auth gating are unchanged.
+---
+ public/contact.html        | 1 -
+ public/donate.html         | 1 -
+ public/gallery.html        | 1 -
+ public/index.html          | 5 -----
+ public/join.html           | 1 -
+ public/mission.html        | 1 -
+ public/news.html           | 1 -
+ public/project-detail.html | 1 -
+ public/projects.html       | 1 -
+ public/team.html           | 1 -
+ 10 files changed, 14 deletions(-)
+
+diff --git a/public/contact.html b/public/contact.html
+index df5a856..e56fa3d 100644
+--- a/public/contact.html
++++ b/public/contact.html
+@@ -188,7 +188,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/donate.html b/public/donate.html
+index 6607b27..ab4d7f0 100644
+--- a/public/donate.html
++++ b/public/donate.html
+@@ -175,7 +175,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/gallery.html b/public/gallery.html
+index e61a447..31cc324 100644
+--- a/public/gallery.html
++++ b/public/gallery.html
+@@ -101,7 +101,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/index.html b/public/index.html
+index 08dbc71..072afdc 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -94,9 +94,6 @@
+       <a href="/donate.html" class="btn btn-secondary" style="width: 100%; margin-bottom: 12px;">
+         <i class="fas fa-heart"></i> Donate Today
+       </a>
+-      <a href="/admin/dashboard" class="btn btn-outline btn-sm" style="width: 100%;">
+-        <i class="fas fa-lock"></i> Admin Portal
+-      </a>
+     </div>
+   </aside>
+ 
+@@ -423,7 +420,6 @@
+             <a href="/news.html">News & Events</a>
+             <a href="/donate.html">Donate via Paystack</a>
+             <a href="/contact.html">Contact Us</a>
+-            <a href="/admin/dashboard">Staff & Admin Login</a>
+           </div>
+         </div>
+ 
+@@ -450,7 +446,6 @@
+         <div style="display: flex; gap: 20px;">
+           <a href="/contact.html" style="color:#A0AEC0;">Privacy Policy</a>
+           <a href="/contact.html" style="color:#A0AEC0;">Terms of Service</a>
+-          <a href="/admin/dashboard" style="color:var(--secondary); font-weight: 600;"><i class="fas fa-lock"></i> Admin</a>
+         </div>
+       </div>
+     </div>
+diff --git a/public/join.html b/public/join.html
+index b3d4653..6c2885c 100644
+--- a/public/join.html
++++ b/public/join.html
+@@ -236,7 +236,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/mission.html b/public/mission.html
+index 7be01c3..fa6e94b 100644
+--- a/public/mission.html
++++ b/public/mission.html
+@@ -173,7 +173,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/news.html b/public/news.html
+index 828102f..75453bc 100644
+--- a/public/news.html
++++ b/public/news.html
+@@ -111,7 +111,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/project-detail.html b/public/project-detail.html
+index 02c6410..1034bdf 100644
+--- a/public/project-detail.html
++++ b/public/project-detail.html
+@@ -81,7 +81,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/projects.html b/public/projects.html
+index c3ef3b8..410781e 100644
+--- a/public/projects.html
++++ b/public/projects.html
+@@ -110,7 +110,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+diff --git a/public/team.html b/public/team.html
+index d767b76..b6bbbf3 100644
+--- a/public/team.html
++++ b/public/team.html
+@@ -118,7 +118,6 @@
+     <div class="container">
+       <div class="footer-bottom" style="border-top:none;">
+         <div>&copy; 2026 Ereto Namunyak CBO. All Rights Reserved.</div>
+-        <div><a href="/admin" style="color:var(--secondary); font-weight:600;"><i class="fas fa-lock"></i> Admin</a></div>
+       </div>
+     </div>
+   </footer>
+-- 
+2.43.0
+
