@@ -396,7 +396,7 @@ async function runLocalSeed(query) {
     ['site_tagline', 'Empowering Communities, Restoring Hope, Building Resilient Futures', 'general', 'Motto & slogan'],
     ['contact_email', 'eretonamunyak@gmail.com', 'contact', 'Public inquiry email address'],
     ['contact_phone', '0719584657', 'contact', 'Official helpline and WhatsApp phone'],
-    ['contact_address', 'P.O. Box 128 - 01100, Kajiado Central, Kenya', 'contact', 'Physical office address'],
+    ['contact_address', 'P.O BOX 82 00205, Magadi, Kenya', 'contact', 'Physical office address'],
     ['reg_number', 'CBO/KJD/2022/0488', 'general', 'Government CBO registration certificate number'],
     ['hero_title', 'Empowering Maasai Communities with Dignity & Sustainable Hope', 'homepage', 'Main hero heading text'],
     ['hero_subtitle', 'Rooted in mutual support (Ereto Namunyak), we champion quality education, climate restoration, women cooperatives, youth skills, and dignity for persons with disabilities.', 'homepage', 'Hero sub-headline text'],
@@ -487,4 +487,19 @@ async function syncMissionAreas(query) {
   );
 }
 
-module.exports = { runLocalSeed, syncMissionAreas };
+async function syncContactAddress(query) {
+  await query(
+    `UPDATE website_settings
+     SET setting_value = $1
+     WHERE setting_key = $2 AND setting_value IN ($3, $4, $5)`,
+    [
+      'P.O BOX 82 00205, Magadi, Kenya',
+      'contact_address',
+      'P.O. Box 128 - 01100, Kajiado Central, Kenya',
+      'P.O. Box 82 - 00205, Magadi, Kajiado West, Kenya',
+      'P.O. Box 82, 00205'
+    ]
+  );
+}
+
+module.exports = { runLocalSeed, syncMissionAreas, syncContactAddress };

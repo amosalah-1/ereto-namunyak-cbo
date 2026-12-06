@@ -9,7 +9,7 @@
     "seed:admin": "node database/seedAdmin.js",
     "db:init": "node database/initDb.js",
     "test:contact-replies": "node --test tests/contact-replies.test.js",
-    "test": "node --test tests/contact-replies.test.js tests/settings-persistence.test.js tests/password-reset-email.test.js tests/newsletter-subscription.test.js tests/public-settings-privacy.test.js",
+    "test": "node --test tests/contact-replies.test.js tests/settings-persistence.test.js tests/password-reset-email.test.js tests/newsletter-subscription.test.js tests/public-settings-privacy.test.js tests/donation-callback.test.js tests/donation-automation.test.js",
     "test:settings": "node --test tests/settings-persistence.test.js"
   },
   "keywords": [

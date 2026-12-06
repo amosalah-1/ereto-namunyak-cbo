@@ -45,7 +45,7 @@ const BRAND_HEADER = `
   </div>
 `;
 
-const DEFAULT_CONTACT_ADDRESS = 'P.O. Box 128 - 01100, Kajiado Central, Kenya';
+const DEFAULT_CONTACT_ADDRESS = 'P.O BOX 82 00205, Magadi, Kenya';
 
 function getBrandFooter(contactAddress = DEFAULT_CONTACT_ADDRESS) {
   return `
@@ -60,6 +60,12 @@ function getBrandFooter(contactAddress = DEFAULT_CONTACT_ADDRESS) {
  * Send Donation Confirmation Receipt
  */
 async function sendDonationReceipt({ donorName, donorEmail, amount, currency, merchantReference, receiptNumber, projectTitle, date }) {
+  if (!process.env.SMTP_HOST?.trim() || !process.env.SMTP_USER?.trim() || !process.env.SMTP_PASS?.trim()) {
+    const error = new Error('SMTP is not configured for donation receipts.');
+    error.code = 'SMTP_NOT_CONFIGURED';
+    throw error;
+  }
+
   const mail = getTransporter();
   const html = `
     <div style="max-width: 600px; margin: 0 auto; font-family: 'Helvetica Neue', Arial, sans-serif; background: #ffffff; border: 1px solid #e1e7e4; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
@@ -112,6 +118,7 @@ async function sendDonationReceipt({ donorName, donorEmail, amount, currency, me
     return info;
   } catch (err) {
     console.error('[Mailer Error - Receipt]', err.message);
+    throw err;
   }
 }
 

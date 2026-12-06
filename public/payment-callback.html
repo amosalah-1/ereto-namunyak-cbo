@@ -56,7 +56,7 @@
             <i class="fas fa-check"></i>
           </div>
           <h2 style="font-size: 2rem; color: var(--primary); margin-bottom: 8px;">Aheg! Thank You!</h2>
-          <p style="color: var(--text-body); font-size: 1.05rem; margin-bottom: 25px;">
+          <p id="receipt-email-status" style="color: var(--text-body); font-size: 1.05rem; margin-bottom: 25px;">
             Your donation has been successfully verified and credited. An official tax receipt has been dispatched to your email.
           </p>
 
@@ -139,6 +139,15 @@
       const successState = document.getElementById('success-state');
       const pendingState = document.getElementById('pending-state');
       const failedState = document.getElementById('failed-state');
+      const receiptEmailStatus = document.getElementById('receipt-email-status');
+      let automaticRetryCount = 0;
+      let retryTimer;
+
+      function scheduleAutomaticRetry() {
+        if (automaticRetryCount >= 12) return;
+        automaticRetryCount += 1;
+        retryTimer = setTimeout(verifyPaymentStatus, 5000);
+      }
 
       async function verifyPaymentStatus() {
         if (!reference) {
@@ -151,22 +160,34 @@
           const query = new URLSearchParams({ reference });
           const res = await fetch(`/api/donations/verify-payment?${query}`);
           const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.message || 'Could not verify the payment yet.');
+          }
 
           verifyingState.style.display = 'none';
 
           if (data.success && data.donation) {
             const d = data.donation;
             if (d.payment_status === 'COMPLETED') {
+              pendingState.style.display = 'none';
               document.getElementById('receipt-number').innerText = d.receipt_number || d.payment_reference;
               document.getElementById('receipt-donor-name').innerText = d.donor_name;
               document.getElementById('receipt-amount').innerText = `${d.currency || 'KES'} ${Number(d.amount).toLocaleString()}`;
               document.getElementById('receipt-project').innerText = d.project_title || 'General Community Fund';
               document.getElementById('receipt-ref').innerText = d.payment_reference;
               successState.style.display = 'block';
+              const receiptEmailSent = data.receipt_email_sent || Boolean(d.receipt_email_sent_at);
+              receiptEmailStatus.textContent = receiptEmailSent
+                ? 'Your donation has been successfully verified and credited. An official receipt has been emailed to you.'
+                : 'Your donation is confirmed. We are automatically sending your official receipt by email.';
+              if (!receiptEmailSent) scheduleAutomaticRetry();
             } else if (d.payment_status === 'FAILED') {
+              pendingState.style.display = 'none';
               failedState.style.display = 'block';
             } else {
+              successState.style.display = 'none';
               pendingState.style.display = 'block';
+              scheduleAutomaticRetry();
             }
           } else {
             failedState.style.display = 'block';
@@ -174,6 +195,7 @@
         } catch (err) {
           verifyingState.style.display = 'none';
           pendingState.style.display = 'block';
+          scheduleAutomaticRetry();
         }
       }
 
@@ -182,6 +204,8 @@
       const retryBtn = document.getElementById('retry-verify-btn');
       if (retryBtn) {
         retryBtn.addEventListener('click', () => {
+          clearTimeout(retryTimer);
+          automaticRetryCount = 0;
           pendingState.style.display = 'none';
           verifyingState.style.display = 'block';
           setTimeout(verifyPaymentStatus, 1200);

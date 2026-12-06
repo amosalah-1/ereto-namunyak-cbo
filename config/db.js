@@ -154,6 +154,7 @@ async function migratePaymentColumns() {
   if (isPg && pgPool) {
     await query('ALTER TABLE donations ADD COLUMN IF NOT EXISTS payment_reference VARCHAR(150)');
     await query("ALTER TABLE donations ADD COLUMN IF NOT EXISTS payment_provider VARCHAR(32) NOT NULL DEFAULT 'paystack'");
+    await query('ALTER TABLE donations ADD COLUMN IF NOT EXISTS receipt_email_sent_at TIMESTAMP WITH TIME ZONE');
     const columnResult = await query(`
       SELECT column_name
       FROM information_schema.columns
@@ -191,6 +192,9 @@ async function migratePaymentColumns() {
     }
     if (!columnNames.has('payment_provider')) {
       await query("ALTER TABLE donations ADD COLUMN payment_provider TEXT NOT NULL DEFAULT 'paystack'");
+    }
+    if (!columnNames.has('receipt_email_sent_at')) {
+      await query('ALTER TABLE donations ADD COLUMN receipt_email_sent_at DATETIME');
     }
 
     const legacyColumns = ['pesapal_merchant_reference', 'pesapal_order_tracking_id']
@@ -253,6 +257,7 @@ async function initDatabase() {
     await migratePaymentColumns();
     const seedScript = require('./seedRunner');
     await seedScript.syncMissionAreas(query);
+    await seedScript.syncContactAddress(query);
     return;
   }
 
@@ -374,6 +379,7 @@ async function initDatabase() {
                   payment_status TEXT DEFAULT 'PENDING',
                   payment_method TEXT,
                   receipt_number TEXT,
+                  receipt_email_sent_at DATETIME,
                   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 );
@@ -530,6 +536,7 @@ async function initDatabase() {
                   await migratePaymentColumns();
                   const seedScript = require('./seedRunner');
                   await seedScript.runLocalSeed(query);
+                  await seedScript.syncContactAddress(query);
                   console.log('[DB] Local seed data populated.');
                   resolve();
                 } catch (sErr) {
@@ -542,6 +549,7 @@ async function initDatabase() {
                 .then(async () => {
                   const seedScript = require('./seedRunner');
                   await seedScript.syncMissionAreas(query);
+                  await seedScript.syncContactAddress(query);
                   resolve();
                 })
                 .catch(reject);

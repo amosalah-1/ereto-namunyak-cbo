@@ -242,12 +242,6 @@ function setupDashboardControls() {
       return;
     }
 
-    const verifyButton = target.closest('[data-verify-payment]');
-    if (verifyButton) {
-      verifyPayment(verifyButton.getAttribute('data-reference'));
-      return;
-    }
-
     const tabButton = target.closest('[data-dashboard-tab]');
     if (tabButton) {
       activateDashboardTab(tabButton.getAttribute('data-dashboard-tab'));
@@ -974,32 +968,11 @@ async function loadAdminDonations() {
         <td>${escapeHtml(d.project_title || 'General Fund')}</td>
         <td><span class="status-pill ${escapeHtml(String(d.payment_status || '').toLowerCase())}">${escapeHtml(d.payment_status || 'Unknown')}</span></td>
         <td><small>${escapeHtml(d.payment_reference || 'N/A')}</small></td>
-        <td>
-          <button class="btn btn-outline btn-sm" data-verify-payment data-reference="${escapeHtml(d.payment_reference || '')}" ${d.payment_provider === 'paystack' ? '' : 'disabled'} title="${d.payment_provider === 'paystack' ? 'Verify with Paystack' : 'Historical transaction cannot be verified with Paystack'}">
-            <i class="fas fa-sync-alt"></i> Verify
-          </button>
-        </td>
+        <td><small>${d.payment_status === 'COMPLETED' ? 'Verified automatically' : d.payment_status === 'PENDING' ? 'Awaiting automatic verification' : 'No action required'}</small></td>
       </tr>
     `).join('');
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="7" style="color:red; text-align:center;">Failed to load donations</td></tr>';
-  }
-}
-
-async function verifyPayment(reference) {
-  showToast('Checking live transaction status...', 'info');
-  try {
-    const query = new URLSearchParams({ reference: reference || '' });
-    const res = await fetch(`/api/donations/verify-payment?${query.toString()}`);
-    const data = await readAdminResponse(res, 'Payment verification failed.');
-    if (data.success && data.donation) {
-      showToast(`Status verified: ${data.donation.payment_status} (${data.donation.payment_method || 'Payment provider'})`, 'success');
-      loadAdminDonations();
-    } else {
-      showToast(data.message || 'Status check failed', 'error');
-    }
-  } catch (err) {
-    showToast(err.message || 'Failed to reach the payment provider.', 'error');
   }
 }
 

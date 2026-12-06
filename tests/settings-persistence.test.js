@@ -27,12 +27,18 @@ function createFakeDb() {
       state.settings.set(params[0], params[1]);
       return { rows: [], rowCount: 1 };
     }
+    if (/^UPDATE website_settings/i.test(text)) {
+      if (state.settings.get(params[1]) && params.slice(2).includes(state.settings.get(params[1]))) {
+        state.settings.set(params[1], params[0]);
+      }
+      return { rows: [], rowCount: 1 };
+    }
     throw new Error(`Unexpected SQL in test: ${text}`);
   };
   return { state, query };
 }
 
-const { syncMissionAreas } = require(path.join('..', 'config', 'seedRunner'));
+const { syncMissionAreas, syncContactAddress } = require(path.join('..', 'config', 'seedRunner'));
 
 test('seeds default mission pillars into an empty, never-seeded database', async () => {
   const fake = createFakeDb();
@@ -69,4 +75,15 @@ test('an admin who deletes every pillar does not get the defaults back', async (
   fake.state.missionAreas = [];
   await syncMissionAreas(fake.query);
   assert.equal(fake.state.missionAreas.length, 0);
+});
+
+test('updates known legacy contact addresses without overwriting custom settings', async () => {
+  const fake = createFakeDb();
+  fake.state.settings.set('contact_address', 'P.O. Box 128 - 01100, Kajiado Central, Kenya');
+  await syncContactAddress(fake.query);
+  assert.equal(fake.state.settings.get('contact_address'), 'P.O BOX 82 00205, Magadi, Kenya');
+
+  fake.state.settings.set('contact_address', 'Custom office address');
+  await syncContactAddress(fake.query);
+  assert.equal(fake.state.settings.get('contact_address'), 'Custom office address');
 });

@@ -7,6 +7,30 @@ const db = require('../config/db');
 const paystack = require('../config/paystack');
 const mailer = require('../config/mailer');
 
+function isLocalhostUrl(value) {
+  try {
+    const hostname = new URL(value).hostname.toLowerCase();
+    return hostname === 'localhost' || hostname.endsWith('.localhost') ||
+      hostname === '127.0.0.1' || hostname === '::1';
+  } catch {
+    return false;
+  }
+}
+
+function getPaystackCallbackUrl(req) {
+  const configuredCallbackUrl = process.env.PAYSTACK_CALLBACK_URL;
+  if (configuredCallbackUrl && !isLocalhostUrl(configuredCallbackUrl)) {
+    return configuredCallbackUrl;
+  }
+
+  const appUrl = process.env.APP_URL;
+  if (appUrl && !isLocalhostUrl(appUrl)) {
+    return new URL('/payment-callback.html', appUrl).toString();
+  }
+
+  return `${req.protocol}://${req.get('host')}/payment-callback.html`;
+}
+
 /**
  * Public: Initialize a Paystack donation transaction
  */
@@ -72,7 +96,7 @@ async function createDonationOrder(req, res) {
       ]
     );
 
-    const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || `${process.env.APP_URL || 'http://localhost:5000'}/payment-callback.html`;
+    const callbackUrl = getPaystackCallbackUrl(req);
     const orderResult = await paystack.initializeTransaction({
       reference: paymentReference,
       amount: numericAmount,
@@ -140,7 +164,10 @@ async function paystackWebhook(req, res) {
       return res.status(400).json({ success: false, message: 'Paystack transaction details do not match the donation.' });
     }
 
-    await applyPaystackTransaction(donation, transaction);
+    const receiptEmailSent = await applyPaystackTransaction(donation, transaction);
+    if (transaction.status === 'success' && !receiptEmailSent) {
+      return res.status(500).json({ success: false, message: 'Donation receipt email has not been delivered yet.' });
+    }
     return res.sendStatus(200);
   } catch (err) {
     console.error('[Paystack Webhook Error]', err);
@@ -170,54 +197,69 @@ async function applyPaystackTransaction(donation, transaction) {
     [status, transaction.channel || 'Paystack', receiptNumber, donation.id]
   );
 
-  if (!result.rowCount) {
-    return;
-  }
-
-  await db.query(
-    `INSERT INTO transactions
-     (donation_id, merchant_reference, order_tracking_id, amount, currency, status, payment_account, raw_response)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [
-      donation.id,
-      donation.payment_reference,
-      donation.payment_reference,
-      Number(transaction.amount) / 100,
-      transaction.currency,
-      status,
-      transaction.channel || null,
-      JSON.stringify(transaction)
-    ]
-  );
-
-  if (status !== 'COMPLETED') {
-    return;
-  }
-
-  if (donation.project_id) {
+  if (result.rowCount) {
     await db.query(
-      'UPDATE projects SET raised_amount = raised_amount + $1 WHERE id = $2',
-      [donation.amount, donation.project_id]
+      `INSERT INTO transactions
+       (donation_id, merchant_reference, order_tracking_id, amount, currency, status, payment_account, raw_response)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        donation.id,
+        donation.payment_reference,
+        donation.payment_reference,
+        Number(transaction.amount) / 100,
+        transaction.currency,
+        status,
+        transaction.channel || null,
+        JSON.stringify(transaction)
+      ]
     );
+
+    if (status !== 'COMPLETED') {
+      return true;
+    }
+
+    if (donation.project_id) {
+      await db.query(
+        'UPDATE projects SET raised_amount = raised_amount + $1 WHERE id = $2',
+        [donation.amount, donation.project_id]
+      );
+    }
+  } else if (status !== 'COMPLETED') {
+    return true;
+  }
+
+  if (donation.receipt_email_sent_at) {
+    return true;
   }
 
   const project = donation.project_id
     ? await db.getOne('SELECT title FROM projects WHERE id = $1', [donation.project_id])
     : null;
-  await mailer.sendDonationReceipt({
-    donorName: donation.donor_name,
-    donorEmail: donation.donor_email,
-    amount: donation.amount,
-    currency: donation.currency || 'KES',
-    merchantReference: donation.payment_reference,
-    receiptNumber: receiptNumber || donation.receipt_number,
-    projectTitle: project?.title || 'General Community Fund'
-  });
+  try {
+    await mailer.sendDonationReceipt({
+      donorName: donation.donor_name,
+      donorEmail: donation.donor_email,
+      amount: donation.amount,
+      currency: donation.currency || 'KES',
+      merchantReference: donation.payment_reference,
+      receiptNumber: receiptNumber || donation.receipt_number,
+      projectTitle: project?.title || 'General Community Fund'
+    });
+    await db.query(
+      'UPDATE donations SET receipt_email_sent_at = CURRENT_TIMESTAMP WHERE id = $1 AND receipt_email_sent_at IS NULL',
+      [donation.id]
+    );
+    return true;
+  } catch (err) {
+    console.error('[Donation Receipt Error]', err);
+    return false;
+  }
 }
 
 /**
- * Public & Admin: Verify Payment Status
- * Called by frontend callback or admin manual verification button
+ * Public: Verify Payment Status
+ * Called automatically by the donor return page; Paystack webhooks handle donors
+ * who leave before the redirect.
  */
 async function verifyPayment(req, res) {
   try {
@@ -257,12 +299,17 @@ async function verifyPayment(req, res) {
       return res.status(400).json({ success: false, message: 'Paystack transaction details do not match the donation.' });
     }
 
-    await applyPaystackTransaction(donation, transaction);
+    const receiptEmailSent = await applyPaystackTransaction(donation, transaction);
     const updatedDonation = await db.getOne(
       'SELECT d.*, p.title AS project_title FROM donations d LEFT JOIN projects p ON d.project_id = p.id WHERE d.id = $1',
       [donation.id]
     );
-    return res.json({ success: true, donation: updatedDonation, paystack_status: transaction });
+    return res.json({
+      success: true,
+      donation: updatedDonation,
+      paystack_status: transaction,
+      receipt_email_sent: receiptEmailSent
+    });
   } catch (err) {
     console.error('[Verify Payment Error]', err);
     return res.status(500).json({ success: false, message: err.message || 'Unable to verify payment.' });
