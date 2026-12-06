@@ -13,6 +13,7 @@
   <meta property="og:image" content="/images/ereto-logo.jpg">
   <meta property="og:type" content="website">
 
+  <link rel="preload" as="image" href="/images/environment-conservation.jpeg" fetchpriority="high">
   <link rel="icon" type="image/jpeg" href="/images/ereto-logo.jpg">
 
   <!-- Font Awesome 6 -->
@@ -23,9 +24,9 @@
   <link rel="stylesheet" href="/css/animations.css">
 
   <!-- External Libraries: Three.js and GSAP -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 </head>
 <body>
 
@@ -174,7 +175,7 @@
     <div class="container">
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center;">
         <div style="position: relative;">
-          <img src="/images/environment-conservation.jpeg" alt="Community Conservation in Action" style="border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); width: 100%; height: 440px; object-fit: cover;">
+          <img src="/images/environment-conservation.jpeg" alt="Community Conservation in Action" width="1200" height="900" loading="eager" fetchpriority="high" decoding="async" style="border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); width: 100%; height: 440px; object-fit: cover;">
           <div style="position: absolute; bottom: -20px; right: -20px; background: #FFFFFF; padding: 22px 28px; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); border-left: 5px solid var(--secondary); max-width: 260px;">
             <div style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">15+ Years</div>
             <div style="font-size: 0.85rem; color: var(--text-body); font-weight: 600;">Dedicated Community Service</div>
