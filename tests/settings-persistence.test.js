@@ -38,7 +38,7 @@ function createFakeDb() {
   return { state, query };
 }
 
-const { syncMissionAreas, syncContactAddress } = require(path.join('..', 'config', 'seedRunner'));
+const { syncMissionAreas, syncContactAddress, syncHomepageHeroTitle } = require(path.join('..', 'config', 'seedRunner'));
 
 test('seeds default mission pillars into an empty, never-seeded database', async () => {
   const fake = createFakeDb();
@@ -86,4 +86,15 @@ test('updates known legacy contact addresses without overwriting custom settings
   fake.state.settings.set('contact_address', 'Custom office address');
   await syncContactAddress(fake.query);
   assert.equal(fake.state.settings.get('contact_address'), 'Custom office address');
+});
+
+test('removes Maasai from the legacy homepage title without overwriting custom titles', async () => {
+  const fake = createFakeDb();
+  fake.state.settings.set('hero_title', 'Empowering Maasai Communities with Dignity & Sustainable Hope');
+  await syncHomepageHeroTitle(fake.query);
+  assert.equal(fake.state.settings.get('hero_title'), 'Empowering Communities with Dignity & Sustainable Hope');
+
+  fake.state.settings.set('hero_title', 'Custom homepage title');
+  await syncHomepageHeroTitle(fake.query);
+  assert.equal(fake.state.settings.get('hero_title'), 'Custom homepage title');
 });

@@ -458,7 +458,7 @@ INSERT INTO website_settings (setting_key, setting_value, category, description)
 ('contact_phone', '0719584657', 'contact', 'Official helpline and WhatsApp phone'),
 ('contact_address', 'P.O BOX 82 00205, Magadi, Kenya', 'contact', 'Physical office address'),
 ('reg_number', 'CBO/KJD/2022/0488', 'general', 'Government CBO registration certificate number'),
-('hero_title', 'Empowering Maasai Communities with Dignity & Sustainable Hope', 'homepage', 'Main hero heading text'),
+('hero_title', 'Empowering Communities with Dignity & Sustainable Hope', 'homepage', 'Main hero heading text'),
 ('hero_subtitle', 'Rooted in mutual support (Ereto Namunyak), we champion quality education, climate restoration, women cooperatives, youth skills, and dignity for persons with disabilities.', 'homepage', 'Hero sub-headline text'),
 ('stats_trees', '35,000+', 'stats', 'Trees planted to date'),
 ('stats_students', '480+', 'stats', 'Students supported with bursaries'),

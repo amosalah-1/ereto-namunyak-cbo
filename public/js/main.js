@@ -306,12 +306,15 @@ async function loadProjects(container, category = 'all', search = '') {
     data.data.forEach(p => {
       const coverImage = p.cover_image || '/images/environment-conservation.jpeg';
       const categoryName = p.category_name || 'Community Outreach';
+      const projectTitle = container.id === 'projects-container'
+        ? p.title.replace(/\bmaasai\b/gi, '').replace(/\s+/g, ' ').trim()
+        : p.title;
 
       const card = document.createElement('div');
       card.className = 'project-card';
       card.innerHTML = `
         <div class="project-card-image">
-          <img src="${escapeHtml(safeUrl(coverImage, '/images/environment-conservation.jpeg'))}" alt="${escapeHtml(p.title)}" loading="lazy">
+          <img src="${escapeHtml(safeUrl(coverImage, '/images/environment-conservation.jpeg'))}" alt="${escapeHtml(projectTitle)}" loading="lazy">
           <span class="project-badge-cat">${escapeHtml(categoryName)}</span>
         </div>
         <div class="project-card-body">
@@ -320,7 +323,7 @@ async function loadProjects(container, category = 'all', search = '') {
             <span>${escapeHtml(p.location)}</span>
           </div>
           <h3 class="project-title">
-            <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a>
+            <a href="/project-detail.html?slug=${encodeURIComponent(p.slug)}">${escapeHtml(projectTitle)}</a>
           </h3>
           <p class="project-desc">${escapeHtml(p.short_description)}</p>
 

@@ -258,6 +258,7 @@ async function initDatabase() {
     const seedScript = require('./seedRunner');
     await seedScript.syncMissionAreas(query);
     await seedScript.syncContactAddress(query);
+    await seedScript.syncHomepageHeroTitle(query);
     return;
   }
 
@@ -537,6 +538,7 @@ async function initDatabase() {
                   const seedScript = require('./seedRunner');
                   await seedScript.runLocalSeed(query);
                   await seedScript.syncContactAddress(query);
+                  await seedScript.syncHomepageHeroTitle(query);
                   console.log('[DB] Local seed data populated.');
                   resolve();
                 } catch (sErr) {
@@ -550,6 +552,7 @@ async function initDatabase() {
                   const seedScript = require('./seedRunner');
                   await seedScript.syncMissionAreas(query);
                   await seedScript.syncContactAddress(query);
+                  await seedScript.syncHomepageHeroTitle(query);
                   resolve();
                 })
                 .catch(reject);
