@@ -52,7 +52,6 @@ function getBrandFooter(contactAddress = DEFAULT_CONTACT_ADDRESS) {
     <div style="background-color: #F8FAF9; padding: 20px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px; color: #666; border-top: 1px solid #E8F5E9;">
       <p style="margin: 0 0 6px;">Ereto Namunyak Community-Based Organization</p>
       <p style="margin: 0 0 6px;">${escapeEmailHtml(contactAddress)} &bull; Tel: 0719584657</p>
-      <p style="margin: 0; color: #999;">Official Reg: CBO/KJD/2022/0488</p>
     </div>
   `;
 }
@@ -96,7 +95,7 @@ async function sendDonationReceipt({ donorName, donorEmail, amount, currency, me
         </div>
 
         <p style="font-size: 14px; color: #4a5568;">Your contribution directly funds education scholarships, indigenous tree planting, women economic empowerment, and mobility support for persons with special needs.</p>
-        <p style="margin-top: 25px;">With deepest gratitude,<br><strong>Peter Shuel</strong><br>Founder & Executive Patron, Ereto Namunyak CBO</p>
+        <p style="margin-top: 25px;">With deepest gratitude,<br><strong>Peter Shuel</strong><br>Founder, Ereto Namunyak CBO</p>
       </div>
       ${getBrandFooter()}
     </div>
